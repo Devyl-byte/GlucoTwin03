@@ -36,15 +36,20 @@ public class MealSimulationController {
     public JsonNode simulate(@PathVariable String patientId,@Valid @RequestBody MealSimulationRequest request) {
         requireKnown(patientId);
         if(new HashSet<>(request.categories()).size()!=request.categories().size())throw new IllegalArgumentException("Food categories must be unique");
-        var history=journal.history(patientId); // Exact frozen baseline, never post-meal data.
-        ObjectNode meal=demo.mealNode(patientId).deepCopy();
+        var origin = request.baselineAt() == null ? demo.baselineAt(patientId) : request.baselineAt();
+        if (origin.getEpochSecond() % 300 != 0 || origin.getNano() != 0)
+            throw new IllegalArgumentException("Select a five-minute UTC meal time");
+        var history = journal.history(patientId, origin).stream()
+            .filter(r -> origin.getNano() == r.getObservedAt().getNano()
+                && (origin.getEpochSecond() - r.getObservedAt().getEpochSecond()) % 900 == 0).toList();
+        ObjectNode meal = origin.equals(demo.baselineAt(patientId)) ? demo.mealNode(patientId).deepCopy() : mapper.createObjectNode();
         meal.put("description",request.description().strip());
         meal.put("minutesSincePreviousMeal",request.minutesSincePreviousMeal());
         var categories=CATEGORIES.stream().filter(request.categories()::contains).toList();
         meal.set("selectedFoodCategories",mapper.valueToTree(categories));
         meal.put("portionGrams",request.portionGrams());
         Map<String,Double> features=new LinkedHashMap<>();
-        var issues=journal.quality(history);
+        var issues=journal.quality(history, origin);
         PredictionResponse result;
         if(!issues.isEmpty())result=PredictionResponse.insufficient(String.join(",",issues));
         else {
@@ -58,15 +63,15 @@ public class MealSimulationController {
         }
         ObjectNode snapshot=journal.inputSnapshot(patientId,history).deepCopy();
         snapshot.set("currentMeal",meal);
-        snapshot.put("baselineAt",demo.baselineAt().toString());
+        snapshot.put("baselineAt",origin.toString());
         snapshot.set("features",mapper.valueToTree(features));
         var record=mapper.createObjectNode();
         record.put("simulationId",UUID.randomUUID().toString());record.put("mode","meal_what_if");record.put("patientId",patientId);
-        record.put("createdAt",Instant.now().toString());record.put("baselineAt",demo.baselineAt().toString());
+        record.put("createdAt",Instant.now().toString());record.put("baselineAt",origin.toString());
         record.put("inputHash",journal.hash(snapshot));record.set("meal",meal);
         record.set("prediction",mapper.valueToTree(result));record.set("features",mapper.valueToTree(features));
         record.set("snapshot",snapshot);
-        record.put("note","Hypothetical meal at a fixed synthetic baseline. Uncalibrated event score, not a glucose curve or a causal meal-response estimate.");
+        record.put("note","Hypothetical meal at the selected synthetic mealtime. Uncalibrated event score, not a glucose curve or a causal meal-response estimate.");
         var row=new MealSimulationEntry();row.patientId=patientId;
         try{row.recordJson=mapper.writeValueAsString(record);}catch(Exception e){throw new IllegalStateException("Cannot encode meal simulation",e);}
         entries.saveAndFlush(row);

@@ -35,6 +35,8 @@ public class JournalController {
         if (request.stage() == null || !List.of("partial", "complete", "gap").contains(request.stage())) throw new IllegalArgumentException("Replay stage must be partial, complete or gap");
         int accepted = 0, duplicates = 0;
         JsonNode values = followUp.path("patients").path(id);
+        if (!values.isArray() || values.size() != 8)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"This patient's week already contains recorded follow-up");
         for (int index = 0; index < 8; index++) {
             int minute = (index + 1) * 15;
             if (request.stage().equals("partial") && minute > 45 || request.stage().equals("gap") && minute == 60) continue;

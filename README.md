@@ -8,11 +8,13 @@ Our work has two product phases: **Phase 1 - working research prototype** and **
 
 **3 November interface update:** the supplied interactive anatomy hero is the first landing section. The existing patient workspace, Evidence and Future lab now share its design and procedural 3D model. See [UI integration](docs/UI_INTEGRATION_2026-11-03.md) for source files, data boundaries and verification.
 
-**Custom meal input:** Patient workspace now has an editable description, food-group chips, portion controls and fitted-model what-if scoring. Attempts persist separately in H2 and can be reopened. The 3D twin marks the returned score without inventing a glucose curve. See [Meal simulator](docs/MEAL_SIMULATOR.md) for usage and limitations of the fixed synthetic baseline.
+**Custom meal input:** Patient workspace now has an editable description, food-group chips, portion controls and fitted-model what-if scoring. Attempts persist separately in H2 and can be reopened. The 3D twin marks the returned score without inventing a glucose curve. See [Meal simulator](docs/MEAL_SIMULATOR.md) for the original what-if interface. The current form also supports scoring at a selected synthetic mealtime.
 
 **Visual twin demo:** Future lab includes a fictional falling-trend clock, unusual-reading display rules and five scripted scenarios. The body also has separate saved-score and medication-context markers. These additions are not validated low-glucose or treatment forecasts; see [Visual twin and projection](docs/VISUAL_TWIN_AND_PROJECTION.md).
 
-**2 November update:** the assembled Docker stack is running and both synthetic patients return actual fitted-model scores. Phase 1 now includes a readiness-guided flow, strict event identity checks, clearer connection handling and optional 3D overlay motion. See [Phase 1 Strengthening](docs/PHASE1_STRENGTHENING.md) for verified results and remaining acceptance checks.
+**2 November update:** the assembled Docker stack was verified and both synthetic patients return actual fitted-model scores. Phase 1 now includes a readiness-guided flow, strict event identity checks, clearer connection handling and optional 3D overlay motion. See [Phase 1 Strengthening](docs/PHASE1_STRENGTHENING.md) for verified results and remaining acceptance checks.
+
+**Getting started.** [Run the current prototype](#run-the-current-prototype) or [reproduce the week and cohort results](docs/PATIENT_WEEK_AND_COHORTS.md).
 
 ## Prediction target
 
@@ -23,6 +25,16 @@ At the meal-time baseline, the model looks 120 minutes ahead. An event is glucos
 **Physiological twin integration:** the workspace now calls a separate six-state backend twin with UKF updates, meal/walk comparison curves, gated patient calibration, drift handling, simulation bands and persisted results. CGM summaries and optional recorded wearable context accompany the forecast. Short demo histories use prior parameters. See [Twin integration](docs/TWIN_INTEGRATION.md) for the exact behavior, API and tests.
 
 ## Demo architecture
+
+**Connected workspace (17 November):** a three-step patient flow now links meal
+scoring, the recorded timeline and 3D twin, physiological comparisons, and follow-up.
+Saved forecasts can be reopened and inspected on the same twin. See
+[Connected workspace](docs/CONNECTED_WORKSPACE.md).
+
+**Meal-to-outcome chain:** daily synthetic meal records now link a saved meal
+score, explicitly entered carbohydrate, a frozen physiological forecast and exact
+30/60/120-minute observed comparisons. See [Meal forecast follow-up](docs/MEAL_FORECAST_FOLLOWUP.md)
+for usage, comparison eligibility and Docker verification.
 
 ```text
 Synthetic EHR + CGM fixture
@@ -51,7 +63,7 @@ The [anatomy appearance notes](docs/ANATOMY_APPEARANCE.md) document the research
 
 The [organized website](docs/SITE_REDESIGN.md) now opens with an Overview, with separate Patient workspace, Evidence and Future lab destinations. Open `http://localhost:3000/#workspace` for the working patient flow. The workspace keeps one main glucose timeline and one score-and-save action.
 
-The anatomy panel also offers a six-step guided tour. **Download research summary** saves the selected dashboard snapshot as a PDF with observed history, returned score/factors, trace and limitations. See [Tour and Research Export](docs/TOUR_AND_RESEARCH_EXPORT.md) for usage and timestamp limits. Neither feature changes model inference.
+The six-step guided anatomy tour is retained in the source. **Download research summary** saves the selected dashboard snapshot as a PDF with observed history, returned score/factors, trace and limitations. See [Tour and Research Export](docs/TOUR_AND_RESEARCH_EXPORT.md) for usage and timestamp limits. Neither feature changes model inference.
 
 The [post-meal research workflow](docs/WORKFLOW_GUIDE.md) adds a two-patient worklist, immutable prediction attempts in H2, synthetic follow-up coverage/outcomes, append-only review/reopen notes and PDFs tied to saved result IDs. A missing follow-up sample cannot imply a negative outcome. The model and its 120-minute target are unchanged; the fictional future replay is workflow demonstration data, not clinical validation.
 
@@ -74,19 +86,15 @@ Test set: 493 meals from a patient-level split.
 
 At threshold 0.50, the confusion matrix is 117 TN, 76 FP, 78 FN, and 222 TP. Test event prevalence is 300/493 = **60.9%**. F1 does not beat the always-positive baseline. There are no confidence intervals, calibration, or external validation. See [Model Card](docs/MODEL_CARD.md).
 
-## Quick start
+## Run the current prototype
 
-### Current work plan: modules first, assembly on 2 November
-
-The project is now organized into seven parts with independent checks and a separate module Compose configuration. Start with [Module Plan](docs/MODULE_PLAN.md). Run `.\tools\Module.ps1` for local checks, or add `-UseDocker` to run them in a Python container. Module commands do not start the full stack. Follow [Assembly Checklist](docs/ASSEMBLY_NOV_2.md) on 2 November. The original working baseline is preserved in a source checkpoint and the October 30 Docker archive.
-
-The application code and Docker Compose configuration are in place. Start the stack with:
-
-```bash
+```sh
 docker compose up --build
 ```
 
-Open the dashboard at [http://localhost:3000](http://localhost:3000). The Spring API is on port 8080; FastAPI stays inside the Compose network.
+Open [Patient workspace](http://localhost:3000/#workspace) to log a meal and score it at its UTC mealtime. The ingredient lookup estimates carbohydrate from weighed portions and records the USDA sources. Open the [seven-day patient](http://localhost:3000/?patient=WEEK-001#patient-week) to inspect nine held-out meals and open one in the live twin. The original two short synthetic profiles remain available.
+
+[Evidence](http://localhost:3000/#forecast-benchmark) compares the twin with the last glucose reading on matched meals. [Reproduction and source notes](docs/PATIENT_WEEK_AND_COHORTS.md) cover the synthetic week, independent cohort, patient-level uncertainty, nutrient estimates and automated checks.
 
 ## Documentation
 
@@ -113,8 +121,6 @@ Open the dashboard at [http://localhost:3000](http://localhost:3000). The Spring
 
 The public demo patient and CGM values are synthetic. The candidate model was trained on ShanghaiT2DM-derived research data. Follow the attribution and handling notes in `docs/DATA_LICENSE_AND_ATTRIBUTION.md`; do not copy participant-level tables into the public repository. The project is licensed under the included MIT [LICENSE](LICENSE).
 
-## Current build status
+## Verification
 
-The October 30 integrated build was verified healthy, including both score paths, outage/recovery, and duplicate handling. This is historical evidence, not a claim that services are currently running. November 1 modular work and verification are tracked in [Module Plan](docs/MODULE_PLAN.md) and [Module Check Results](docs/MODULE_CHECK_RESULTS.md). Final assembled acceptance is reserved for 2 November.
-
-
+The [verification workflow](.github/workflows/verify.yml) builds the dashboard and exercises the model, API, and isolated browser workflow. The November 2 assembly and October module plans in this repository are historical milestones. The working application uses HTTP replay, Spring, H2, FastAPI and React.

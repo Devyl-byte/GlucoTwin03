@@ -1,0 +1,678 @@
+{
+  "meal": {
+    "requestId": "844e8221-4d71-4495-a054-a00aaa2d4a0e",
+    "description": "Synthetic acceptance lunch",
+    "observedAt": "2026-10-30T12:00:00Z",
+    "carbsGrams": 45.0,
+    "slowFraction": 0.5,
+    "kind": "recorded",
+    "sourceSimulationId": "068b6e3d-f05a-4f9c-80d2-4e6846c97dc6",
+    "mealId": "9d7a9581-5b05-4eb3-9aad-8a5f721b4443",
+    "patientId": "DEMO-001",
+    "createdAt": "2026-11-17T14:27:33.801312961Z",
+    "request": {
+      "requestId": "844e8221-4d71-4495-a054-a00aaa2d4a0e",
+      "description": "Synthetic acceptance lunch",
+      "observedAt": "2026-10-30T12:00:00Z",
+      "carbsGrams": 45.0,
+      "slowFraction": 0.5,
+      "kind": "recorded",
+      "sourceSimulationId": "068b6e3d-f05a-4f9c-80d2-4e6846c97dc6"
+    },
+    "eventPrediction": {
+      "status": "available",
+      "model_score": 0.3646633200017615,
+      "horizon_minutes": 120,
+      "threshold": 0.5,
+      "predicted_event": false,
+      "model_version": "shanghai-logistic-v1",
+      "top_factors": [
+        {
+          "feature": "glucose_change_prev_15_min_mg_dl",
+          "contribution": 0.6262444178563972,
+          "direction": "up"
+        },
+        {
+          "feature": "has_recorded_non_insulin_medication_at_meal",
+          "contribution": -0.5011316230920357,
+          "direction": "down"
+        },
+        {
+          "feature": "glucose_change_prev_30_min_mg_dl",
+          "contribution": -0.46503252579335674,
+          "direction": "down"
+        },
+        {
+          "feature": "minutes_since_previous_meal",
+          "contribution": -0.4152169489010624,
+          "direction": "down"
+        },
+        {
+          "feature": "glucose_change_prev_120_min_mg_dl",
+          "contribution": -0.3902446736067203,
+          "direction": "down"
+        }
+      ],
+      "reason": null
+    },
+    "scoredMeal": {
+      "description": "Synthetic acceptance lunch",
+      "minutesSincePreviousMeal": 240,
+      "csiiBolusInsulinIu": 0.0,
+      "csiiBasalInsulinIuPerHour": 0.0,
+      "hasRecordedCsiiBolus": false,
+      "hasRecordedCsiiBasalSetting": false,
+      "hasRecordedSubcutaneousInsulin": false,
+      "hasRecordedNonInsulinMedication": true,
+      "hasRecordedIntravenousInsulin": false,
+      "selectedFoodCategories": [
+        "rice",
+        "vegetable"
+      ],
+      "portionGrams": 200.0
+    }
+  },
+  "request": {
+    "origin": "2026-10-30T12:00:00Z",
+    "mealId": "9d7a9581-5b05-4eb3-9aad-8a5f721b4443",
+    "scenario": {
+      "carbsGrams": 45,
+      "slowFraction": 0.5,
+      "walkMinutes": 0
+    }
+  },
+  "forecast": {
+    "forecastId": "0c4bdfae-9680-4f46-9a30-b7dce02a4aea",
+    "patientId": "DEMO-001",
+    "createdAt": "2026-11-17T14:27:34.207374986Z",
+    "input": {
+      "patientId": "DEMO-001",
+      "origin": "2026-10-30T12:00:00Z",
+      "referenceGlucose": 136.0,
+      "hba1c": 7.6,
+      "readings": [
+        {
+          "observedAt": "2026-10-30T10:00:00Z",
+          "glucoseMgDl": 112.0
+        },
+        {
+          "observedAt": "2026-10-30T10:15:00Z",
+          "glucoseMgDl": 114.0
+        },
+        {
+          "observedAt": "2026-10-30T10:30:00Z",
+          "glucoseMgDl": 116.0
+        },
+        {
+          "observedAt": "2026-10-30T10:45:00Z",
+          "glucoseMgDl": 118.0
+        },
+        {
+          "observedAt": "2026-10-30T11:00:00Z",
+          "glucoseMgDl": 121.0
+        },
+        {
+          "observedAt": "2026-10-30T11:15:00Z",
+          "glucoseMgDl": 126.0
+        },
+        {
+          "observedAt": "2026-10-30T11:30:00Z",
+          "glucoseMgDl": 131.0
+        },
+        {
+          "observedAt": "2026-10-30T11:45:00Z",
+          "glucoseMgDl": 136.0
+        },
+        {
+          "observedAt": "2026-10-30T12:00:00Z",
+          "glucoseMgDl": 142.0
+        }
+      ],
+      "context": [],
+      "scenario": {
+        "carbsGrams": 45.0,
+        "slowFraction": 0.5,
+        "walkMinutes": 0
+      }
+    },
+    "result": {
+      "status": "available",
+      "modelVersion": "physiology-ukf-1",
+      "inputHash": "d129e217ba42bcafd634d944bfa7600208f003667e62e18dfea283bf082cd118",
+      "patientId": "DEMO-001",
+      "origin": "2026-10-30T12:00:00+00:00",
+      "calibration": "prior_parameters",
+      "calibrationRequirement": "Four days and at least five complete logged meal windows.",
+      "parameters": [
+        0.0003242336983880749,
+        0.014999999999999998,
+        0.035
+      ],
+      "parameterCovariance": [
+        [
+          0.6400000000000001,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.48999999999999994,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.36
+        ]
+      ],
+      "state": [
+        141.3166367219389,
+        0.00029506062986735807,
+        0.45019755326113964,
+        0.7408106135611224,
+        0.9126102411899796,
+        1.3061039688039573
+      ],
+      "stateCovariance": [
+        [
+          28.43190787759911,
+          0.0013114231995230634,
+          0.11585526991954284,
+          0.7362478884355306,
+          0.10565752140589559,
+          0.6164543713178353
+        ],
+        [
+          0.0013114231995230634,
+          3.8524356779164374e-06,
+          1.2128282686070874e-05,
+          3.576802100222492e-05,
+          1.5426057795954205e-05,
+          3.5819121976652944e-05
+        ],
+        [
+          0.11585526991954284,
+          1.2128282686070874e-05,
+          0.4084820687858296,
+          0.06614582150134982,
+          0.010119281503176083,
+          0.008182578750781483
+        ],
+        [
+          0.7362478884355306,
+          3.576802100222492e-05,
+          0.06614582150134982,
+          0.48376682960018785,
+          0.012797131096656082,
+          0.007922527300278648
+        ],
+        [
+          0.10565752140589559,
+          1.5426057795954205e-05,
+          0.010119281503176083,
+          0.012797131096656082,
+          0.5388831444679792,
+          0.07527609314981619
+        ],
+        [
+          0.6164543713178353,
+          3.5819121976652944e-05,
+          0.008182578750781483,
+          0.007922527300278648,
+          0.07527609314981619,
+          0.6661894327342962
+        ]
+      ],
+      "measured": 142.0,
+      "prior": 140.77037965248726,
+      "corrected": 141.3166367219389,
+      "innovationNis": 0.013129334241358665,
+      "residualStatus": "insufficient_history",
+      "versions": [
+        {
+          "index": 0,
+          "parameters": [
+            0.0003242336983880749,
+            0.014999999999999998,
+            0.035
+          ],
+          "status": "prior"
+        }
+      ],
+      "events": [],
+      "curve": [
+        {
+          "minutes": 5,
+          "baseline": 142.51703032330158,
+          "scenario": 144.7588298411182,
+          "lower": 133.67188918293218,
+          "upper": 149.53331247570722,
+          "scenarioLower": 135.7715092697213,
+          "scenarioUpper": 157.3346726644362
+        },
+        {
+          "minutes": 10,
+          "baseline": 143.53799997180906,
+          "scenario": 152.36011228523662,
+          "lower": 134.2098583173771,
+          "upper": 150.95411704252064,
+          "scenarioLower": 138.44161278198854,
+          "scenarioUpper": 185.94450174216675
+        },
+        {
+          "minutes": 15,
+          "baseline": 144.38766167899098,
+          "scenario": 162.3823014665804,
+          "lower": 135.54870221933155,
+          "upper": 153.39592574094314,
+          "scenarioLower": 140.78858702406507,
+          "scenarioUpper": 216.42161919082088
+        },
+        {
+          "minutes": 20,
+          "baseline": 145.07675060914127,
+          "scenario": 173.50385312344454,
+          "lower": 135.92166453521446,
+          "upper": 155.4235184395408,
+          "scenarioLower": 143.53866818476732,
+          "scenarioUpper": 237.2414934244257
+        },
+        {
+          "minutes": 25,
+          "baseline": 145.61771755422387,
+          "scenario": 184.71422468010104,
+          "lower": 136.5450493245521,
+          "upper": 156.0616342414313,
+          "scenarioLower": 147.0984810051807,
+          "scenarioUpper": 256.0500359701891
+        },
+        {
+          "minutes": 30,
+          "baseline": 146.02400340914787,
+          "scenario": 195.24762914197757,
+          "lower": 137.17673338163615,
+          "upper": 155.8719490609992,
+          "scenarioLower": 150.48823033077366,
+          "scenarioUpper": 263.0781732874286
+        },
+        {
+          "minutes": 35,
+          "baseline": 146.3094609544675,
+          "scenario": 204.545498730139,
+          "lower": 137.36503323269025,
+          "upper": 155.760562258616,
+          "scenarioLower": 153.61009222151796,
+          "scenarioUpper": 268.04435174744395
+        },
+        {
+          "minutes": 40,
+          "baseline": 146.48790103897662,
+          "scenario": 212.23511112498613,
+          "lower": 137.46778056233435,
+          "upper": 155.4934518299815,
+          "scenarioLower": 157.38649255559207,
+          "scenarioUpper": 273.65635705896557
+        },
+        {
+          "minutes": 45,
+          "baseline": 146.57274493206032,
+          "scenario": 218.11344031713418,
+          "lower": 137.48914562503873,
+          "upper": 155.511644337851,
+          "scenarioLower": 160.91546616303157,
+          "scenarioUpper": 274.12900846454056
+        },
+        {
+          "minutes": 50,
+          "baseline": 146.5767673990838,
+          "scenario": 222.1286405604336,
+          "lower": 137.4091792379673,
+          "upper": 154.49941443178042,
+          "scenarioLower": 164.42777014974817,
+          "scenarioUpper": 273.67516760292625
+        },
+        {
+          "minutes": 55,
+          "baseline": 146.51191677652653,
+          "scenario": 224.3556003997712,
+          "lower": 137.4145586774469,
+          "upper": 154.16680094227934,
+          "scenarioLower": 167.47453830046308,
+          "scenarioUpper": 270.82397957781245
+        },
+        {
+          "minutes": 60,
+          "baseline": 146.38919953061313,
+          "scenario": 224.96574351244993,
+          "lower": 137.54055869149687,
+          "upper": 153.85103485157236,
+          "scenarioLower": 170.02128474333261,
+          "scenarioUpper": 266.0685218536541
+        },
+        {
+          "minutes": 65,
+          "baseline": 146.21861780148464,
+          "scenario": 224.19387810219004,
+          "lower": 137.65051716461875,
+          "upper": 153.91146440120656,
+          "scenarioLower": 168.69502293230767,
+          "scenarioUpper": 260.2866128501056
+        },
+        {
+          "minutes": 70,
+          "baseline": 146.00914943812992,
+          "scenario": 222.30598264070136,
+          "lower": 137.61948951171394,
+          "upper": 153.79610985763443,
+          "scenarioLower": 167.45223454270655,
+          "scenarioUpper": 259.8391909712576
+        },
+        {
+          "minutes": 75,
+          "baseline": 145.76876108753495,
+          "scenario": 219.5714661940414,
+          "lower": 137.69758460021444,
+          "upper": 153.6120199301405,
+          "scenarioLower": 165.89456461355655,
+          "scenarioUpper": 256.37641105057355
+        },
+        {
+          "minutes": 80,
+          "baseline": 145.50444602127112,
+          "scenario": 216.24216820519808,
+          "lower": 137.79172245411644,
+          "upper": 153.1770924446432,
+          "scenarioLower": 164.01970860096475,
+          "scenarioUpper": 248.69411459556554
+        },
+        {
+          "minutes": 85,
+          "baseline": 145.22227953638122,
+          "scenario": 212.53881108064112,
+          "lower": 137.71544580362445,
+          "upper": 152.6238759253198,
+          "scenarioLower": 162.3142818805776,
+          "scenarioUpper": 246.31203756286874
+        },
+        {
+          "minutes": 90,
+          "baseline": 144.92748591383815,
+          "scenario": 208.64430803707987,
+          "lower": 137.53653857399695,
+          "upper": 151.91700687407223,
+          "scenarioLower": 159.69375065138703,
+          "scenarioUpper": 243.90599562715235
+        },
+        {
+          "minutes": 95,
+          "baseline": 144.62451201570218,
+          "scenario": 204.70252065912888,
+          "lower": 137.32841422461576,
+          "upper": 151.60372504392714,
+          "scenarioLower": 157.3495496167151,
+          "scenarioUpper": 237.26661312314968
+        },
+        {
+          "minutes": 100,
+          "baseline": 144.31710361716637,
+          "scenario": 200.82077420829833,
+          "lower": 137.1450856718589,
+          "upper": 151.2783714380495,
+          "scenarioLower": 155.56408832385216,
+          "scenarioUpper": 236.1389748489472
+        },
+        {
+          "minutes": 105,
+          "baseline": 144.00838147804433,
+          "scenario": 197.0745435032411,
+          "lower": 136.98448163239502,
+          "upper": 151.03247541585029,
+          "scenarioLower": 154.20705645910505,
+          "scenarioUpper": 233.1024359512942
+        },
+        {
+          "minutes": 110,
+          "baseline": 143.70091494669498,
+          "scenario": 193.51304243557345,
+          "lower": 136.84445861317823,
+          "upper": 150.55936570155745,
+          "scenarioLower": 153.06798040225146,
+          "scenarioUpper": 229.26920021150409
+        },
+        {
+          "minutes": 115,
+          "baseline": 143.3967915541421,
+          "scenario": 190.1648351320319,
+          "lower": 136.73233753947687,
+          "upper": 150.29367742836777,
+          "scenarioLower": 152.13806387744674,
+          "scenarioUpper": 225.41430027565912
+        },
+        {
+          "minutes": 120,
+          "baseline": 143.09768160092787,
+          "scenario": 187.04293907218127,
+          "lower": 136.65255109080402,
+          "upper": 149.80667692127037,
+          "scenarioLower": 151.29942272264827,
+          "scenarioUpper": 221.31662332581922
+        }
+      ],
+      "horizons": [
+        {
+          "minutes": 30,
+          "baseline": 146.02400340914787,
+          "scenario": 195.24762914197757,
+          "lower": 137.17673338163615,
+          "upper": 155.8719490609992,
+          "scenarioLower": 150.48823033077366,
+          "scenarioUpper": 263.0781732874286
+        },
+        {
+          "minutes": 60,
+          "baseline": 146.38919953061313,
+          "scenario": 224.96574351244993,
+          "lower": 137.54055869149687,
+          "upper": 153.85103485157236,
+          "scenarioLower": 170.02128474333261,
+          "scenarioUpper": 266.0685218536541
+        },
+        {
+          "minutes": 120,
+          "baseline": 143.09768160092787,
+          "scenario": 187.04293907218127,
+          "lower": 136.65255109080402,
+          "upper": 149.80667692127037,
+          "scenarioLower": 151.29942272264827,
+          "scenarioUpper": 221.31662332581922
+        }
+      ],
+      "evaluation": [
+        {
+          "minutes": 30,
+          "count": 0,
+          "mae": null,
+          "persistenceMae": null
+        },
+        {
+          "minutes": 60,
+          "count": 0,
+          "mae": null,
+          "persistenceMae": null
+        },
+        {
+          "minutes": 120,
+          "count": 0,
+          "mae": null,
+          "persistenceMae": null
+        }
+      ],
+      "metrics": {
+        "status": "available",
+        "observedMinutes": 120.0,
+        "spanMinutes": 120.0,
+        "coveragePercent": 100.0,
+        "sampleCount": 9,
+        "meanGlucose": 121.75,
+        "cv": 6.554780164070787,
+        "tir": 100.0,
+        "tar": 0.0,
+        "tbr": 0.0,
+        "gmi": null,
+        "method": "Time weighted; gaps over 30 minutes excluded; no extrapolation beyond last sample."
+      },
+      "wearableContext": [],
+      "assumptions": [
+        "Research simulation; not a validated clinical forecast.",
+        "90% parameter/state simulation bands, not validated prediction intervals.",
+        "Unknown historical meals and activity are omitted, not inferred from food weight.",
+        "HR, HRV and sleep are context only; steps affect the assumed exercise term.",
+        "Medication and insulin doses are not simulated."
+      ]
+    },
+    "mealId": "9d7a9581-5b05-4eb3-9aad-8a5f721b4443",
+    "meal": {
+      "requestId": "844e8221-4d71-4495-a054-a00aaa2d4a0e",
+      "description": "Synthetic acceptance lunch",
+      "observedAt": "2026-10-30T12:00:00Z",
+      "carbsGrams": 45.0,
+      "slowFraction": 0.5,
+      "kind": "recorded",
+      "sourceSimulationId": "068b6e3d-f05a-4f9c-80d2-4e6846c97dc6",
+      "mealId": "9d7a9581-5b05-4eb3-9aad-8a5f721b4443",
+      "patientId": "DEMO-001",
+      "createdAt": "2026-11-17T14:27:33.801312961Z",
+      "request": {
+        "requestId": "844e8221-4d71-4495-a054-a00aaa2d4a0e",
+        "description": "Synthetic acceptance lunch",
+        "observedAt": "2026-10-30T12:00:00Z",
+        "carbsGrams": 45.0,
+        "slowFraction": 0.5,
+        "kind": "recorded",
+        "sourceSimulationId": "068b6e3d-f05a-4f9c-80d2-4e6846c97dc6"
+      },
+      "eventPrediction": {
+        "status": "available",
+        "model_score": 0.3646633200017615,
+        "horizon_minutes": 120,
+        "threshold": 0.5,
+        "predicted_event": false,
+        "model_version": "shanghai-logistic-v1",
+        "top_factors": [
+          {
+            "feature": "glucose_change_prev_15_min_mg_dl",
+            "contribution": 0.6262444178563972,
+            "direction": "up"
+          },
+          {
+            "feature": "has_recorded_non_insulin_medication_at_meal",
+            "contribution": -0.5011316230920357,
+            "direction": "down"
+          },
+          {
+            "feature": "glucose_change_prev_30_min_mg_dl",
+            "contribution": -0.46503252579335674,
+            "direction": "down"
+          },
+          {
+            "feature": "minutes_since_previous_meal",
+            "contribution": -0.4152169489010624,
+            "direction": "down"
+          },
+          {
+            "feature": "glucose_change_prev_120_min_mg_dl",
+            "contribution": -0.3902446736067203,
+            "direction": "down"
+          }
+        ],
+        "reason": null
+      },
+      "scoredMeal": {
+        "description": "Synthetic acceptance lunch",
+        "minutesSincePreviousMeal": 240,
+        "csiiBolusInsulinIu": 0.0,
+        "csiiBasalInsulinIuPerHour": 0.0,
+        "hasRecordedCsiiBolus": false,
+        "hasRecordedCsiiBasalSetting": false,
+        "hasRecordedSubcutaneousInsulin": false,
+        "hasRecordedNonInsulinMedication": true,
+        "hasRecordedIntravenousInsulin": false,
+        "selectedFoodCategories": [
+          "rice",
+          "vegetable"
+        ],
+        "portionGrams": 200.0
+      }
+    },
+    "prospective": true
+  },
+  "comparison": {
+    "forecastId": "0c4bdfae-9680-4f46-9a30-b7dce02a4aea",
+    "patientId": "DEMO-001",
+    "origin": "2026-10-30T12:00:00Z",
+    "asOf": "2026-11-17T14:27:34.473531344Z",
+    "prospective": true,
+    "comparisonEligible": true,
+    "note": "Descriptive errors for this saved forecast only. Synthetic observations do not establish model accuracy or meal effects.",
+    "horizons": [
+      {
+        "minutes": 30,
+        "observedAt": "2026-10-30T12:30:00Z",
+        "projected": 195.24762914197757,
+        "baseline": 146.02400340914787,
+        "status": "observed",
+        "actual": 190.0,
+        "signedError": 5.247629141977569,
+        "absoluteError": 5.247629141977569,
+        "persistenceError": 48.0,
+        "sources": [
+          {
+            "eventId": "meal-acceptance-da98b626-399f-4d65-8f0c-0caa356eca61",
+            "source": "synthetic-meal-acceptance",
+            "receivedAt": "2026-11-17T14:27:34.351492Z"
+          }
+        ]
+      },
+      {
+        "minutes": 60,
+        "observedAt": "2026-10-30T13:00:00Z",
+        "projected": 224.96574351244993,
+        "baseline": 146.38919953061313,
+        "status": "missing",
+        "actual": null,
+        "signedError": null,
+        "absoluteError": null,
+        "persistenceError": null,
+        "sources": []
+      },
+      {
+        "minutes": 120,
+        "observedAt": "2026-10-30T14:00:00Z",
+        "projected": 187.04293907218127,
+        "baseline": 143.09768160092787,
+        "status": "observed",
+        "actual": 155.0,
+        "signedError": 32.04293907218127,
+        "absoluteError": 32.04293907218127,
+        "persistenceError": 13.0,
+        "sources": [
+          {
+            "eventId": "meal-acceptance-d33b04cb-a01c-4cc0-b83a-4b54730e0e5c",
+            "source": "synthetic-meal-acceptance",
+            "receivedAt": "2026-11-17T14:27:34.402755Z"
+          }
+        ]
+      }
+    ],
+    "evaluatedPairs": 2,
+    "mae": 18.64528410707942,
+    "persistenceMae": 30.5
+  },
+  "classifierPatients": [
+    "DEMO-001",
+    "DEMO-002"
+  ],
+  "persistenceVerified": true,
+  "dependencyFailureVerified": true,
+  "dependencyRecoveryVerified": true
+}

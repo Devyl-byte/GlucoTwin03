@@ -1,6 +1,23 @@
 # GlucoTwin: phase checklist
 
-Status updated on 2 November 2026. Update this list when work is actually completed. Product scope: [Our Two Phases](PROJECT_PHASES.md).
+Status update: 20 November 2026. Product scope: [Our Two Phases](PROJECT_PHASES.md).
+
+## Current connected prototype
+
+- [x] Three-step patient workspace with preserved drafts and explicit source labels.
+- [x] Real backend physiological forecasts and shared 3D sample inspection.
+- [x] Daily synthetic meal records with explicit carbohydrate and linked saved scores.
+- [x] Meal-linked forecasts and exact-horizon observed follow-up comparisons.
+- [x] Updated Docker image build and isolated meal-chain persistence check.
+- [x] Multi-meal benchmark with synthetic meal-aware cases and a held-out CGM-only comparison. [Results and replay method](TWIN_FORECAST_BENCHMARK.md).
+- [x] Compare meal-aware, CGM-only and last-reading forecasts on matched CGMacros meals. [CGMacros results](TWIN_FORECAST_BENCHMARK.md#cgmacros-meal-aware-replay).
+- [x] Evaluated a second independent meal-aware cohort (BIG IDEAs Lab) and added participant-level uncertainty intervals for both cohorts. [Methods](PATIENT_WEEK_AND_COHORTS.md).
+- [x] Added a selectable seven-day synthetic patient, held-out comparison, time-specific scoring, ingredient lookup and checks for overlapping meals.
+- [ ] Independent real-data validation, calibration evidence and demonstrated clinical benefit.
+
+See [Meal forecast follow-up](MEAL_FORECAST_FOLLOWUP.md). The original dated
+assembly checklist below records the earlier milestone, not additional features
+required for the new comparison path.
 
 ## Phase 1 - Working research prototype
 
@@ -30,7 +47,7 @@ Current runtime evidence: [MVP Acceptance](MVP_ACCEPTANCE.md). The later isolate
 - [x] Choose the first visual slice: combined 3D body and fictional glucose timeline.
 - [x] Create separate, repeatable frontend mock scenarios; no mock backend needed for this slice.
 - [x] Build fictional future glucose/high-low visualisations with synchronized 3D overlays.
-- [ ] Build the selected meal/activity comparison experience.
+- [x] Build the selected meal/activity comparison experience (experimental backend twin; not validated intervention effects).
 - [ ] Build any selected personalised care-team or clinician-selected scenario view.
 - [x] Make controls and visuals agree with the selected mock scenario.
 - [x] Show Phase 2/simulated labels on implemented screens; mock values are excluded from existing Phase 1 PDFs.

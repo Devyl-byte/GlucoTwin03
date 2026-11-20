@@ -15,7 +15,7 @@ test('workspace scenarios drive twin and countdown without changing recorded inp
   const journalUrl='http://127.0.0.1:18083/api/patients/DEMO-001/journal';
   const before=await (await request.get(journalUrl)).json();
   const posts:string[]=[],errors:string[]=[];page.on('request',r=>{if(r.method()==='POST')posts.push(r.url());});page.on('pageerror',e=>errors.push(e.message));
-  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/#workspace');
+  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/#phase-one-flow');
   const ws=page.locator('[data-destination=workspace]'),demo=ws.locator('.workspace-scenarios');
   await expect(ws.locator('.workspace-history-content [data-testid=twin-glucose]')).not.toContainText('—');
   const recordedValue=await ws.locator('.workspace-history-content [data-testid=twin-glucose]').innerText();

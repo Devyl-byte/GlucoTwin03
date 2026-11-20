@@ -36,6 +36,10 @@ React/Spring/H2 stack. Source licenses are in `UPSTREAM_TWIN_CODE.md` and
 
 ## Use the workspace
 
+The workspace now follows **Meal & score → Glucose & twin → Follow-up**. See
+[Connected workspace](CONNECTED_WORKSPACE.md) for navigation, shared 3D forecast
+inspection and reopening saved results. The steps below take place in **Glucose & twin**.
+
 1. Open Patient workspace and select a patient.
 2. Open **Glucose forecast at selected reading** beneath the recorded timeline.
 3. Enter additional carbohydrate in grams, a slow-absorption fraction (0–1),

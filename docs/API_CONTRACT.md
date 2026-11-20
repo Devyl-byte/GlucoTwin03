@@ -2,7 +2,11 @@
 
 The routes below match the implemented local prototype. The FastAPI model service remains internal to the Compose network.
 
-## Custom meal what-if input (3 November)
+## Meal and nutrition endpoints
+
+The custom-meal POST also accepts `baselineAt` on the UTC five-minute grid. `GET /api/foods` lists the offline USDA catalog. A daily meal POST accepts optional `ingredients` entries with `foodId` and edible `grams`. The returned `carbEstimate` describes its component foods, catalog estimate, and final entered grams. See [daily meal endpoints](MEAL_FORECAST_FOLLOWUP.md) and [research workflow](PATIENT_WEEK_AND_COHORTS.md).
+
+## Original custom meal what-if input (3 November)
 
 `POST /api/patients/{id}/meal-simulations` accepts `description`, `categories`, `portionGrams` and `minutesSincePreviousMeal`. It runs the fitted model on a new meal with the fixed synthetic baseline/history, then saves an immutable simulation in its own H2 table. It does not replace the original recorded meal or its journal. `GET` on the same route lists the latest 20 simulations for that patient.
 

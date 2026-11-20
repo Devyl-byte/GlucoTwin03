@@ -13,7 +13,7 @@ type Props = {
   signal?: TwinSignal;
   phase?: 'recorded' | 'vision';
   instanceKey?: string;
-  displayMode?: 'glucose'|'meal_score';
+  displayMode?: 'glucose'|'meal_score'|'forecast';
   children?: React.ReactNode;
   playbackControls?: React.ReactNode;
 };
@@ -111,7 +111,7 @@ export default function BodyTwinPanel({ patientId, glucose, modelScore, medicati
   const keyboardAction = (event: React.MouseEvent) => event.detail === 0;
   return <section className="anatomy" aria-labelledby={`${idPrefix}-title`}>
     <div className="anatomy-heading">
-      <div><p className="eyebrow">THE VIRTUAL PATIENT</p><h2 id={`${idPrefix}-title`}>{displayMode==='meal_score'?'Your meal what-if twin':'Inside the glucose story'}</h2><p className="anatomy-subtitle">{displayMode==='meal_score'?'The aura shows model-score context, not predicted glucose. Explore the organs behind the meal response.':'Glucose drives the overlay. Zoom in to explore the pancreas and connected structures.'}</p></div>
+      <div><p className="eyebrow">THE VIRTUAL PATIENT</p><h2 id={`${idPrefix}-title`}>{displayMode==='meal_score'?'Your meal what-if twin':displayMode==='forecast'?'The projected response':'Inside the glucose story'}</h2><p className="anatomy-subtitle">{displayMode==='meal_score'?'The aura shows model-score context, not predicted glucose. Explore the organs behind the meal response.':displayMode==='forecast'?'The selected simulation sample drives the body glow. Organ function is not measured or simulated by this view.':'Glucose drives the overlay. Zoom in to explore the pancreas and connected structures.'}</p></div>
       <div className="tour-entry"><span className="anatomy-mode">ILLUSTRATIVE 3D ANATOMY</span>{FEATURES.guidedAnatomyTour && <button className="button button-secondary" onClick={event => tourStep(0, keyboardAction(event))}>{tourIndex === null ? 'Start guided tour' : 'Restart tour'}</button>}</div>
     </div>
     {children}
@@ -126,7 +126,7 @@ export default function BodyTwinPanel({ patientId, glucose, modelScore, medicati
           <canvas key={attempt} ref={canvas} tabIndex={status === 'ready' ? 0 : -1} aria-label="Interactive neck-to-knees anatomy. Drag to rotate. Click or focus the view, then scroll to zoom toward the pancreas. Plus and minus zoom, arrow keys rotate, R resets." aria-describedby={`${idPrefix}-instructions`} />
           <div className="twin-view-label" aria-hidden="true"><span>{stage === 'body' ? '01' : stage === 'abdomen' ? '02' : '03'}</span>{stage === 'body' ? 'BODY OVERVIEW' : stage === 'abdomen' ? 'ABDOMINAL SYSTEMS' : 'ORGAN DETAIL'}</div>
           <div className="twin-orientation" aria-hidden="true">ANTERIOR VIEW AT RESET<br/>SCHEMATIC / NOT TO SCALE</div>
-          <div className="twin-signal-key"><strong style={{ color: showOverlay ? signal?.color : undefined }}>{!showOverlay ? 'ANATOMY COLORS / OVERLAY HIDDEN' : displayMode==='meal_score'?'MEAL WHAT-IF SCORE CONTEXT':phase === 'vision' ? 'SIMULATED GLUCOSE OVERLAY' : 'RECORDED GLUCOSE OVERLAY'}</strong><span>{showOverlay ? displayMode==='meal_score'?<>Score flag, not glucose forecast<br/>Natural organ tissue colors</>:<>Overlay brightness tracks glucose<br/>Paths are schematic, not blood vessels</> : <>Approximate natural tissue colors<br/>Body glow hidden</>}<br/>Organ colors do not indicate health</span></div>
+          <div className="twin-signal-key"><strong style={{ color: showOverlay ? signal?.color : undefined }}>{!showOverlay ? 'ANATOMY COLORS / OVERLAY HIDDEN' : displayMode==='meal_score'?'MEAL WHAT-IF SCORE CONTEXT':displayMode==='forecast'?'MODEL SIMULATION OVERLAY':phase === 'vision' ? 'SIMULATED GLUCOSE OVERLAY' : 'RECORDED GLUCOSE OVERLAY'}</strong><span>{showOverlay ? displayMode==='meal_score'?<>Score flag, not glucose forecast<br/>Natural organ tissue colors</>:<>Overlay brightness tracks glucose<br/>Paths are schematic, not blood vessels</> : <>Approximate natural tissue colors<br/>Body glow hidden</>}<br/>Organ colors do not indicate health</span></div>
           {ORGAN_IDS.map(id => <button hidden key={id} ref={element => { markerRefs.current[id] = element; }} tabIndex={-1} className={`twin-hotspot hotspot-${id}`} onClick={() => choose(id)} aria-label={`Focus ${ORGANS[id].name}`} style={{ '--organ-color': ORGANS[id].color } as React.CSSProperties}><span />{ORGANS[id].name}</button>)}
           {status === 'loading' && <div className="twin-overlay" role="status"><strong>Preparing the 3D patient</strong><p>Building the body and glucose-related structures.</p></div>}
           {status === 'error' && <div className="twin-overlay twin-error" role="status"><strong>3D view is unavailable</strong><p>This browser may not support WebGL, or the graphics context was interrupted. The organ guide and patient data still work below.</p><button className="twin-button" onClick={() => setAttempt(value => value + 1)}>Retry 3D view</button></div>}

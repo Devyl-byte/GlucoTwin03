@@ -1,4 +1,6 @@
 .git
+.local-certs
+compose.local-ca.yaml
 **/.git
 **/node_modules
 **/target

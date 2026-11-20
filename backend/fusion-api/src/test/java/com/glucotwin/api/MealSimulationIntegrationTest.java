@@ -67,6 +67,17 @@ class MealSimulationIntegrationTest {
         mvc.perform(post(url.replace("DEMO-001","UNKNOWN")).contentType("application/json").content(body(200))).andExpect(status().isBadRequest());
         assertEquals(0,meals.count());verify(client,never()).predict(anyMap());
     }
+    @Test void laterMealUsesItsOwnPrefixAndMealContext() throws Exception {
+        var origin=demo.baselineAt().plus(Duration.ofDays(1));
+        for(int i=0;i<=24;i++) cgm.ingest(new CgmEventRequest("DEMO-001","later-"+i,
+            origin.minusSeconds((24-i)*300L),100.+i,"test"));
+        var input=(com.fasterxml.jackson.databind.node.ObjectNode)mapper.readTree(body(200));
+        input.put("baselineAt",origin.toString());
+        mvc.perform(post(url).contentType("application/json").content(input.toString()))
+            .andExpect(jsonPath("$.features.baseline_glucose_mg_dl").value(124))
+            .andExpect(jsonPath("$.features.has_recorded_non_insulin_medication_at_meal").value(0))
+            .andExpect(jsonPath("$.snapshot.cgmHistory.length()").value(9));
+    }
     @Test void missingHistoryCannotProduceInventedScore() throws Exception {
         readings.deleteAll();
         mvc.perform(post(url).contentType("application/json").content(body(200))).andExpect(status().isOk()).andExpect(jsonPath("$.prediction.status").value("insufficient_data")).andExpect(jsonPath("$.prediction.model_score").isEmpty());

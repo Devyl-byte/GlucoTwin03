@@ -14,6 +14,7 @@ __pycache__/
 .venv-twin/
 venv/
 .env
+.local-certs/
 
 # Runtime data and local databases
 *.mv.db

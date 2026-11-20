@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Overview, Evidence, ValidationRoadmap } from "./site/SitePages";
-import { useSiteLocation } from "./site/location";
+import { useSiteLocation, locationPatient } from "./site/location";
 import "./site/site.css";
 import { gsap, useGSAP, easeOut } from './motion/gsap';
 import TwinExperience from "./anatomy/TwinExperience";
@@ -14,13 +14,17 @@ import LandingExperience from './landing/LandingExperience';
 import './site/integrated.css';
 import ThemeToggle from './site/ThemeToggle';
 import './site/workspace.css';
+import PatientWeek from './workflow/PatientWeek';
 import MealSimulator from './meal/MealSimulator';
+import MealRecords, {type MealDraft,type MealRecord} from './meal/MealRecords';
+import ForecastFollowUp from './workflow/ForecastFollowUp';
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
-const initialPatientId = new URLSearchParams(window.location.search).get("patient") === "DEMO-002" ? "DEMO-002" : "DEMO-001";
+const initialPatientId = locationPatient();
 
 function App() {
   const site = useSiteLocation();
+  const workspaceStep = ['phase-one-flow','patient-week','patient-twin','twin-forecast'].includes(site.anchor) ? 'response' : ['workflow-section','forecast-followup','review-section'].includes(site.anchor) ? 'followup' : 'meal';
   const [futureVisited, setFutureVisited] = useState(site.destination === "future");
   const [workspaceVisited, setWorkspaceVisited] = useState(site.destination === 'workspace');
   const [patientId, setPatientId] = useState(initialPatientId);
@@ -32,9 +36,13 @@ function App() {
   const [notice, setNotice] = useState("");
   const [newAttemptRevision, setNewAttemptRevision] = useState(0);
   const [readiness, setReadiness] = useState<Readiness | null>(null);
+  const [mealDraft,setMealDraft]=useState<MealDraft|null>(null);
+  const [linkedMeal,setLinkedMeal]=useState<MealRecord|null>(null);
+  const [activeForecastId,setActiveForecastId]=useState<string|null>(null);
+  useEffect(()=>{setMealDraft(null);setLinkedMeal(null);setActiveForecastId(null);},[patientId]);
   const activePatient = useRef(patientId);
   const loadVersion = useRef(0);
-  function selectPatient(id: string) { const url = new URL(location.href); url.searchParams.set('patient',id); history.replaceState(null,'',url); if (id === activePatient.current) return; activePatient.current = id; setData(null); setReadiness(null); setLoading(true); setConnectionError(''); setActionError(''); setRefreshing(false); setNotice(''); setPatientId(id); }
+  function selectPatient(id: string) { const url = new URL(location.href); url.searchParams.set('patient',id); history.replaceState(null,'',url); if (id === activePatient.current) return; activePatient.current = id; setMealDraft(null);setLinkedMeal(null);setActiveForecastId(null);setData(null); setReadiness(null); setLoading(true); setConnectionError(''); setActionError(''); setRefreshing(false); setNotice(''); setPatientId(id); }
 
   useEffect(() => { selectPatient(site.patient); }, [site.patient]);
   useEffect(() => {
@@ -42,7 +50,7 @@ function App() {
     if (site.destination === 'workspace') setWorkspaceVisited(true);
     const frame = requestAnimationFrame(() => {
       const target = document.getElementById(site.anchor);
-      if (target && !['workspace','future','overview','evidence'].includes(site.anchor)) { if(target instanceof HTMLDetailsElement)target.open=true; let parent = target.parentElement; while(parent) { if(parent instanceof HTMLDetailsElement) parent.open = true; parent = parent.parentElement; } target.scrollIntoView({ block: 'start' }); }
+      if (target && !['workspace','future','overview','evidence'].includes(site.anchor)) { if(target instanceof HTMLDetailsElement)target.open=true; let parent = target.parentElement; while(parent) { if(parent instanceof HTMLDetailsElement) parent.open = true; parent = parent.parentElement; } target.tabIndex=-1; target.focus({preventScroll:true}); target.scrollIntoView({ block: 'start' }); }
       else { window.scrollTo(0,0); document.querySelector<HTMLElement>(`[data-destination="${site.destination}"] h1`)?.focus({ preventScroll:true }); }
     });
     return () => cancelAnimationFrame(frame);
@@ -136,12 +144,17 @@ function App() {
 
         {loading ? <div className="destination-loading" role="status">Loading the synthetic patient…<div className="skeleton panel-skeleton" /></div> : !data || !prediction ? <section className="error-panel" role="alert"><h1 tabIndex={-1}>Patient data is unavailable</h1><p>{connectionError}</p><button className="button button-primary" onClick={() => void load()}>Retry connection</button></section> : <>
       <section id="patient-record" className="page-heading">
-        <div><p className="eyebrow">01 / Patient &amp; meal</p><h1 tabIndex={-1}>Patient workspace</h1><p className="subheading">{patientId} · {data.patient.ageYears} years · {capitalize(data.patient.sex)} · HbA1c {data.patient.hba1cPercent.toFixed(1)}%</p></div>
-        <div className="heading-actions"><div className="patient-switcher"><label htmlFor="patient-select">Synthetic scenario</label><select id="patient-select" value={patientId} onChange={(event) => selectPatient(event.target.value)}><option value="DEMO-001">Patient 001 · lower-score case</option><option value="DEMO-002">Patient 002 · high-score case</option></select></div></div>
+        <div><p className="eyebrow">One patient · one working record</p><h1 tabIndex={-1}>Patient workspace</h1><p className="subheading">{patientId} · {data.patient.ageYears} years · {capitalize(data.patient.sex)} · HbA1c {data.patient.hba1cPercent.toFixed(1)}%</p><p className="workspace-meal-anchor">Recorded meal: {data.currentMeal.description} · {(data.currentMeal.baselineAt || '').replace('T',' ').slice(0,16)} UTC</p></div>
+        <div className="heading-actions"><div className="patient-switcher"><label htmlFor="patient-select">Synthetic scenario</label><select id="patient-select" value={patientId} onChange={(event) => selectPatient(event.target.value)}><option value="DEMO-001">Patient 001 · lower-score case</option><option value="DEMO-002">Patient 002 · high-score case</option><option value="WEEK-001">Week patient · seven-day replay</option></select></div></div>
       </section>
 
-      {site.destination === 'workspace' && <PatientWorklist api={`${API}/api`} patientId={patientId} revision={newAttemptRevision} onSelect={selectPatient} />}
-      <nav className="workspace-nav workflow-path" aria-label="Dashboard sections"><a href="#patient-record"><span aria-hidden="true">01</span>Patient &amp; meal</a><a href="#phase-one-flow"><span aria-hidden="true">02</span>Glucose history</a><a href="#score-step"><span aria-hidden="true">03</span>Score &amp; factors</a><a href="#workflow-section"><span aria-hidden="true">04</span>Follow-up</a><a href="#review-section"><span aria-hidden="true">05</span>Review</a></nav>
+      {site.destination === 'workspace' && <details className="workspace-patient-directory"><summary>Browse patient worklist</summary><PatientWorklist api={`${API}/api`} patientId={patientId} revision={newAttemptRevision} onSelect={selectPatient} /></details>}
+      <nav className="workspace-nav workflow-path patient-flow-nav" aria-label="Patient workflow">
+        <a href="#meal-context" aria-current={workspaceStep==='meal'?'step':undefined}><span aria-hidden="true">01</span><div>Meal &amp; score<small>Review the meal and its event score</small></div></a>
+        <a href="#phase-one-flow" aria-current={workspaceStep==='response'?'step':undefined}><span aria-hidden="true">02</span><div>Glucose &amp; twin<small>Explore readings and compare responses</small></div></a>
+        <a href="#workflow-section" aria-current={workspaceStep==='followup'?'step':undefined}><span aria-hidden="true">03</span><div>Follow-up<small>Compare observations and record a review</small></div></a>
+      </nav>
+      <div className="patient-workflow-step" hidden={workspaceStep!=='meal'}>
       <details className="panel context-panel"><summary>Full synthetic patient record</summary>
         <div className="panel-heading"><div><p className="eyebrow">STATIC SYNTHETIC RECORD</p><h2>Patient context</h2></div><span className="record-tag">Fictional demo profile</span></div>
         <div className="context-grid">
@@ -156,9 +169,9 @@ function App() {
         </div>
       </details>
 
-      <MealSimulator key={`meal-form-${patientId}-${data.currentMeal.baselineAt}`} data={data} api={`${API}/api`} ready={enoughHistory} active={site.destination==='workspace'} />
-      <div className="workspace-analysis-grid"><section id="phase-one-flow" className="panel workspace-history-panel"><header className="workspace-block-heading"><p className="section-label">02 / Glucose history</p><h2>Glucose history</h2></header><PhaseOneFlow key={patientId} api={`${API}/api`} patientId={patientId} revision={`${data.journal?.predictionId || ''}-${data.journal?.outcome.receivedSamples || 0}-${data.journal?.reviewState || ''}`} connected={!connectionError} onReadiness={setReadiness} onScore={() => void scoreCurrentMeal()} scoring={refreshing} linkToScore compact simplified />{workspaceVisited && <TwinExperience key={data.patient.patientId + (data.currentMeal.baselineAt || '')} data={data} api={`${API}/api`} fixedPhase="recorded" active={site.destination === 'workspace'} workspaceCompact />}</section>
-      <section id="score-step" className="score-step"><div className="step-heading"><p className="section-label">03 / Score &amp; factors</p><h2>Score and factors</h2></div>
+      <MealSimulator key={`meal-form-${patientId}-${data.currentMeal.baselineAt}`} data={data} api={`${API}/api`} ready={enoughHistory} connected={!connectionError} active={site.destination==='workspace' && workspaceStep==='meal'} onRecord={draft=>{setMealDraft(draft);location.hash='meal-records';}}/>
+      <MealRecords key={`meal-records-${patientId}`} api={`${API}/api`} patientId={patientId} baselineAt={data.currentMeal.baselineAt} draft={mealDraft} connected={!connectionError} onSelect={meal=>{setLinkedMeal(meal);setActiveForecastId(null);location.hash='twin-forecast';}}/>
+      <section id="score-step" className="score-step"><div className="step-heading"><p className="section-label">Recorded meal · score &amp; factors</p><h2>Score and factors</h2></div>
       <div className="workspace-score-grid"><div className="workspace-score-decision"><section className="summary-grid score-summary-grid" aria-label="Current patient and prediction summary">
         <article className="summary-card score-card">
           <div className="score-card-head"><p className="card-label">ORIGINAL RECORDED MEAL SCORE</p><span className={`status-pill status-${prediction.status}`}>{statusLabel(prediction.status)}</span></div>
@@ -191,9 +204,20 @@ function App() {
         </article>
       </section></div>
 
-      </section></div>
-      <WorkspaceScenarios key={`scenarios-${patientId}`} data={data} api={`${API}/api`} active={site.destination==='workspace'} />
+      </section>
+      <div className="workflow-next"><p>Use the same patient’s readings to explore their glucose response.</p><a className="button button-primary" href="#phase-one-flow">Continue to glucose &amp; twin</a></div>
+      </div>
+      <div className="patient-workflow-step" hidden={workspaceStep!=='response'}>
+      {patientId==='WEEK-001'?<PatientWeek api={API+'/api'} onSelect={meal=>{setLinkedMeal(meal);setActiveForecastId(null);location.hash='twin-forecast';}}/>:<a href="?patient=WEEK-001#patient-week">Explore the seven-day personalization replay</a>}
+      <section id="phase-one-flow" className="panel workspace-history-panel"><header className="workspace-block-heading"><p className="section-label">02 / Glucose &amp; twin</p><h2>Explore the patient’s response</h2><p>Choose a recorded sample, inspect it in the twin, then compare an experimental meal or walking scenario from that point.</p></header><PhaseOneFlow key={patientId} api={`${API}/api`} patientId={patientId} revision={`${data.journal?.predictionId || ''}-${data.journal?.outcome.receivedSamples || 0}-${data.journal?.reviewState || ''}`} connected={!connectionError} onReadiness={setReadiness} onScore={() => void scoreCurrentMeal()} scoring={refreshing} linkToScore compact simplified />{workspaceVisited && <TwinExperience key={data.patient.patientId + (data.currentMeal.baselineAt || '')} data={data} api={`${API}/api`} fixedPhase="recorded" active={site.destination === 'workspace' && workspaceStep==='response'} workspaceCompact linkedMeal={linkedMeal?.patientId===patientId?linkedMeal:null} onClearMeal={()=>setLinkedMeal(null)} onForecastSelected={setActiveForecastId}/>}</section>
+      <WorkspaceScenarios key={`scenarios-${patientId}`} data={data} api={`${API}/api`} active={site.destination==='workspace' && workspaceStep==='response'} />
+      <div className="workflow-next"><a className="button button-secondary" href="#meal-context">Back to meal &amp; score</a><a className="button button-primary" href="#workflow-section">Continue to follow-up</a></div>
+      </div>
+      <div className="patient-workflow-step" hidden={workspaceStep!=='followup'}>
+      <ForecastFollowUp key={`forecast-followup-${patientId}`} api={`${API}/api`} patientId={patientId} selectedId={activeForecastId} active={site.destination==='workspace'&&workspaceStep==='followup'}/>
       <div id="workflow-section"><ResearchWorkflow key={data.patient.patientId} api={`${API}/api`} patientId={data.patient.patientId} refreshKey={data.journal?.predictionId || ''} newAttemptRevision={newAttemptRevision} onSaved={load} connected={!connectionError} currentData={data} /></div>
+      <div className="workflow-next"><a className="button button-secondary" href="#phase-one-flow">Back to glucose &amp; twin</a><a className="button button-secondary" href="#meal-context">Return to meal &amp; score</a></div>
+      </div>
 
 
       </>}

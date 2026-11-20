@@ -186,6 +186,49 @@ body:has(main.motion-dashboard) { background:var(--background); }
  .motion-dashboard .site-closing { padding:24px; }
  .motion-dashboard .page-footer { flex-direction:column; gap:10px; }
 }
+.patient-workflow-step[hidden] { display:none!important; }
+.workspace-meal-anchor { max-width:76ch; font-size:13px; line-height:1.7; color:var(--muted-foreground); margin-top:12px; }
+.workspace-patient-directory { border-top:1px solid var(--border); margin-bottom:var(--space-4); }
+.workspace-patient-directory>summary { cursor:pointer; padding:var(--space-4) 0; font-size:14px; color:var(--primary); }
+.motion-dashboard .patient-flow-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-3); border:0; }
+.motion-dashboard .patient-flow-nav a { display:flex; align-items:center; gap:var(--space-3); padding:var(--space-4); border:1px solid var(--border); border-radius:var(--radius); color:var(--muted-foreground); font-size:14px; font-weight:550; }
+.motion-dashboard .patient-workflow-step>.score-step { padding:var(--space-6); margin-top:var(--space-6); border:1px solid var(--border); border-radius:var(--radius-lg); background:var(--card); }
+.patient-flow-nav small { display:block; margin-top:6px; font-size:12px; line-height:1.5; font-weight:400; }
+.motion-dashboard .patient-flow-nav a[aria-current=step] { background:var(--accent); color:var(--primary); border-color:var(--primary); }
+.motion-dashboard .patient-flow-nav a:last-child { grid-column:auto; }
+.meal-records,.forecast-followup { margin:var(--space-6) 0; padding:var(--space-6); }
+.meal-record-form fieldset { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-4); border:0; padding:0; margin:0; align-items:end; }
+.meal-record-form label,.meal-history-toolbar label,.forecast-followup>label { display:grid; gap:var(--space-2); font-size:14px; }
+.meal-record-form :is(input,select),.meal-history-toolbar input,.forecast-followup select { min-height:44px; width:100%; min-width:0; padding:var(--space-3); }
+.meal-record-form label:first-child { grid-column:1/-1; }
+.meal-history-toolbar { display:flex; gap:var(--space-4); align-items:end; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:var(--space-4); margin-top:var(--space-6); }
+.meal-record-list { list-style:none; padding:0; }
+.meal-record-list li { display:flex; justify-content:space-between; align-items:center; gap:var(--space-4); padding:var(--space-4) 0; border-bottom:1px solid var(--border); }
+.meal-record-list p,.meal-records>p,.forecast-followup p { font-size:14px; line-height:1.7; color:var(--muted-foreground); }
+.linked-meal-note { padding:var(--space-4); background:var(--accent); border-left:3px solid var(--primary); margin:var(--space-4) 0; font-size:14px; overflow-wrap:anywhere; }
+.forecast-followup small { display:block; margin-top:var(--space-4); overflow-wrap:anywhere; color:var(--muted-foreground); }
+@media(max-width:600px) { .meal-record-form fieldset { grid-template-columns:1fr; } .meal-record-list li { align-items:flex-start; flex-direction:column; } .meal-records,.forecast-followup { padding:var(--space-4); } }
+.workflow-next { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-4); border-top:1px solid var(--border); padding:var(--space-6) 0; margin-top:var(--space-6); }
+.workflow-next p,.workspace-block-heading>p { color:var(--muted-foreground); font-size:14px; line-height:1.7; max-width:76ch; }
+.twin-source-context,.forecast-snapshot-context { display:flex; gap:var(--space-3); flex-wrap:wrap; justify-content:space-between; align-items:center; padding:var(--space-4); background:var(--accent); border-left:3px solid var(--primary); margin:var(--space-4) 0; }
+.twin-source-context p,.forecast-snapshot-context span { font-size:13px; line-height:1.7; overflow-wrap:anywhere; }
+.forecast-snapshot-context { flex-direction:column; align-items:flex-start; }
+.forecast-twin-controls { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-4); padding:var(--space-4) 0; }
+.forecast-twin-controls label { display:grid; gap:var(--space-3); font-size:14px; }
+.forecast-twin-controls select { min-height:44px; padding:var(--space-2); border:1px solid var(--border); border-radius:var(--radius); }
+.forecast-twin-controls p { grid-column:1/-1; margin:0; font-size:13px; color:var(--muted-foreground); line-height:1.7; }
+.saved-twin-history ul { list-style:none; padding:0; }
+.saved-twin-history li { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-3); padding:var(--space-4) 0; border-bottom:1px solid var(--border); }
+.saved-twin-history li>div { flex:1; min-width:200px; overflow-wrap:anywhere; }
+.saved-twin-history small { display:block; color:var(--muted-foreground); margin-top:8px; }
+.saved-twin-history button[aria-pressed=true] { border-color:var(--primary); color:var(--primary); }
+@media(max-width:600px) {
+ .motion-dashboard .patient-flow-nav { gap:6px; }
+ .motion-dashboard .patient-flow-nav a { flex-direction:column; align-items:flex-start; padding:12px 8px; font-size:12px; }
+ .patient-flow-nav small { display:none; }
+ .forecast-twin-controls { grid-template-columns:1fr; }
+ .workflow-next .button { flex:1; }
+}
 @media(prefers-reduced-motion:reduce) {
  .motion-dashboard [data-destination] { animation:none; }
  .motion-dashboard :is(.button,.site-nav a,.meal-chips button,.organ-button,.landing-workspace-cta,.theme-toggle) { transition:none; }

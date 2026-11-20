@@ -1,0 +1,47 @@
+{
+  "source": "ShanghaiT2DM v5 (HappyHealth processed tables, seed 42 test split)",
+  "sourceUrl": "https://figshare.com/articles/dataset/Diabetes_Datasets/20425518/5",
+  "synthetic": false,
+  "mode": "meal-aware",
+  "modelVersion": "physiology-ukf-1",
+  "historyMinutes": 120,
+  "referenceGlucose": 110,
+  "hba1c": 7,
+  "candidates": 603,
+  "forecasts": 0,
+  "testPatients": 15,
+  "patientsWithPairs": 0,
+  "mealsWithPairs": 0,
+  "exclusions": {
+    "missingCarbohydrates": 506,
+    "missingMealDescription": 74,
+    "overlappingMeal": 23
+  },
+  "horizons": [
+    {
+      "minutes": 30,
+      "matched": 0,
+      "missing": 0,
+      "conflicting": 0,
+      "twinMae": null,
+      "persistenceMae": null
+    },
+    {
+      "minutes": 60,
+      "matched": 0,
+      "missing": 0,
+      "conflicting": 0,
+      "twinMae": null,
+      "persistenceMae": null
+    },
+    {
+      "minutes": 120,
+      "matched": 0,
+      "missing": 0,
+      "conflicting": 0,
+      "twinMae": null,
+      "persistenceMae": null
+    }
+  ],
+  "cases": []
+}
