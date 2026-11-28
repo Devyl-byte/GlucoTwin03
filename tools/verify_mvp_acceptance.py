@@ -130,7 +130,7 @@ try:
         else:
             raise AssertionError('Model health did not recover')
         pred = request('/patients/DEMO-001/refresh', {})
-        check('Real inference recovers', pred['status'] == 'available' and math.isclose(pred['model_score'], .3677653238267805, abs_tol=1e-10))
+        check('Real inference recovers', pred['status'] == 'available' and math.isclose(pred['model_score'], .3677653238267805, abs_tol=1e-10), pred)
         check('Available/unavailable/recovered versions retained', len(request('/patients/DEMO-001/journal')) == 3)
         check('Outage record remains unavailable', request('/journal/' + report['outage']['predictionId'])['prediction']['model_score'] is None)
         report['beforeRestart'] = {pid: request(f'/patients/{pid}/journal') for pid in report['patients']}

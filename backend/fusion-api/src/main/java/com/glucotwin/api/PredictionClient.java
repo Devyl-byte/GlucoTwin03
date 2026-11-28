@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 @Component
 public class PredictionClient {
@@ -39,8 +40,17 @@ public class PredictionClient {
         return cachedHealth;
     }
     public PredictionResponse predict(Map<String, Double> features) {
-        return client.post().uri("/predict")
-            .body(Map.of("features", features, "horizon_minutes", 120))
-            .retrieve().body(PredictionResponse.class);
+        try {
+            return client.post().uri("/predict")
+                .body(Map.of("features", features, "horizon_minutes", 120))
+                .retrieve().body(PredictionResponse.class);
+        } catch (RestClientException error) {
+            invalidateHealth();
+            throw error;
+        }
+    }
+
+    private synchronized void invalidateHealth() {
+        cachedHealth = null;
     }
 }

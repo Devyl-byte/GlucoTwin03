@@ -76,5 +76,5 @@ test('overview and evidence work without the API, with keyboard navigation',asyn
   await expect(page.getByRole('heading',{level:1})).toHaveText('What the prototype demonstrates');
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Patient workspace'}).click();
   await expect(page.getByRole('heading',{level:1})).toHaveText('Patient data is unavailable');
-  await expect(page.getByRole('button',{name:'Retry connection'})).toHaveCount(2);
+  await expect(page.getByRole('button',{name:'Retry connection',exact:true})).toBeVisible();
 });

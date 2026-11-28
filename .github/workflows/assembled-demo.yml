@@ -42,9 +42,9 @@ jobs:
           python tools/verify_mvp_acceptance.py --phase outage --api http://localhost:3000/api --project glucotwin-ci-proof --evidence tmp/ci-acceptance.json
       - name: Check recovery and persisted journals
         run: |
-          docker compose start ml-service
+          docker compose up -d --wait --wait-timeout 120 ml-service
           python tools/verify_mvp_acceptance.py --phase recovery --api http://localhost:3000/api --project glucotwin-ci-proof --evidence tmp/ci-acceptance.json
-          docker compose up -d --no-deps --force-recreate spring
+          docker compose up -d --no-deps --force-recreate --wait --wait-timeout 120 spring
           python tools/verify_mvp_acceptance.py --phase persistence --api http://localhost:3000/api --project glucotwin-ci-proof --evidence tmp/ci-acceptance.json
       - name: Collect service logs
         if: always()
