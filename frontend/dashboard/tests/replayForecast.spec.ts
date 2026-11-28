@@ -1,7 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('worklist switches patient and backend absence never produces a local forecast', async ({ page }) => {
   await page.goto('/?patient=DEMO-001#workspace');
+  await page.getByText('Browse synthetic patients', { exact: true }).click();
   const worklist = page.getByRole('region', { name: 'Patient worklist', exact: true });
   await expect(worklist.getByRole('button', { name: 'DEMO-001' })).toBeVisible();
   await worklist.getByRole('searchbox').fill('DEMO-002');

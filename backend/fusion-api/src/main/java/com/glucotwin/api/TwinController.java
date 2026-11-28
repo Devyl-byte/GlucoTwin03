@@ -28,8 +28,9 @@ public class TwinController {
     private final TwinClient client;
     private final TwinRepository entries;
     private final ObjectMapper mapper;
-    public TwinController(DemoPatientService demo,CgmService cgm,TwinClient client,TwinRepository entries,ObjectMapper mapper) {
-        this.demo=demo;this.cgm=cgm;this.client=client;this.entries=entries;this.mapper=mapper;
+    private final DemoSession sessions;
+    public TwinController(DemoPatientService demo,CgmService cgm,TwinClient client,TwinRepository entries,ObjectMapper mapper,DemoSession sessions) {
+        this.demo=demo;this.cgm=cgm;this.client=client;this.entries=entries;this.mapper=mapper;this.sessions=sessions;
     }
     private void requireKnown(String id) {
         if(!demo.isKnownPatient(id))throw new IllegalArgumentException("Unknown synthetic patient");
@@ -38,17 +39,17 @@ public class TwinController {
         try{return mapper.readTree(row.recordJson);}catch(Exception e){throw new IllegalStateException("Invalid saved twin record",e);}
     }
     private void save(String id,String kind,JsonNode record) {
-        var row=new TwinEntry();row.patientId=id;row.kind=kind;row.recordJson=record.toString();entries.saveAndFlush(row);
+        var row=new TwinEntry();row.patientId=sessions.storageKey(id);row.kind=kind;row.recordJson=record.toString();entries.saveAndFlush(row);
     }
     @GetMapping("/forecasts")
     public List<JsonNode> list(@PathVariable String patientId) {
         requireKnown(patientId);
-        return entries.findTop20ByPatientIdAndKindOrderByIdDesc(patientId,"forecast").stream().map(this::decode).toList();
+        return entries.findTop20ByPatientIdAndKindOrderByIdDesc(sessions.storageKey(patientId),"forecast").stream().map(this::decode).toList();
     }
     @GetMapping("/context")
     public List<JsonNode> context(@PathVariable String patientId) {
         requireKnown(patientId);
-        return entries.findByPatientIdAndKindOrderByIdAsc(patientId,"context").stream().map(this::decode).toList();
+        return entries.findByPatientIdAndKindOrderByIdAsc(sessions.storageKey(patientId),"context").stream().map(this::decode).toList();
     }
     @PostMapping("/context")
     public synchronized JsonNode addContext(@PathVariable String patientId,@Valid @RequestBody ContextRequest request) {

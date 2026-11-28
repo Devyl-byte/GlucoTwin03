@@ -40,7 +40,10 @@ export default function ResearchWorkflow({ api, patientId, refreshKey, newAttemp
     setBusy(name); setMessage('');
     try {
       const response = await fetch(`${api}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) });
-      if (!response.ok) throw new Error('The action was not saved. Retry after checking the API.');
+      if (!response.ok) {
+        const detail = await response.json().catch(() => null) as { error?: string } | null;
+        throw new Error(detail?.error || 'The action was not saved. Try again in a moment.');
+      }
       if (name === 'save') setSelectedId(null);
       await onSaved(); await load();
       setMessage(name === 'save' ? 'Scoring attempt saved, including any unavailable status.' : name === 'review' ? 'Review note saved to this result’s history.' : 'Fictional follow-up replayed. No new prediction was calculated.');

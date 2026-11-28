@@ -1,5 +1,6 @@
 package com.glucotwin.api;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api")
@@ -19,13 +21,15 @@ public class PatientController {
     private final CgmService cgm;
     private final PredictionService predictions;
     private final JournalService journal;
+    private final DemoSession sessions;
 
-    public PatientController(DemoPatientService demo, CgmService cgm, PredictionService predictions, JournalService journal) {
-        this.demo = demo; this.cgm = cgm; this.predictions = predictions; this.journal = journal;
+    public PatientController(DemoPatientService demo, CgmService cgm, PredictionService predictions, JournalService journal, DemoSession sessions) {
+        this.demo = demo; this.cgm = cgm; this.predictions = predictions; this.journal = journal; this.sessions = sessions;
     }
 
     @PostMapping("/cgm/events")
     public ResponseEntity<CgmIngestResponse> ingest(@jakarta.validation.Valid @RequestBody CgmEventRequest request) {
+        if (sessions.enabled()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(cgm.ingest(request));
     }
 
@@ -33,18 +37,19 @@ public class PatientController {
     public List<PatientSummary> patients() { return demo.patients(); }
 
     @GetMapping("/patients/{id}")
-    public PatientView patient(@PathVariable String id) {
+    public PatientView patient(@PathVariable String id, HttpServletRequest request) {
         requireKnown(id);
+        sessions.open(request);
         List<CgmReadingView> history = journal.history(id).stream()
-            .map(r -> new CgmReadingView(r.getEventId(), r.getObservedAt(), r.getGlucoseMgDl(), r.getSource())).toList();
+            .map(r -> new CgmReadingView(cgm.eventId(r), r.getObservedAt(), r.getGlucoseMgDl(), r.getSource())).toList();
         JournalView saved = journal.latest(id);
-        return new PatientView(demo.patient(id), demo.meal(id), history, saved.prediction(), saved);
+        return new PatientView(demo.patient(id), demo.meal(id), history, saved.prediction(), saved, sessions.enabled());
     }
 
     @GetMapping("/patients/{id}/cgm")
     public List<CgmReadingView> cgm(@PathVariable String id) {
         requireKnown(id);
-        return cgm.readings(id).stream().map(JournalService::readingView).toList();
+        return cgm.readings(id).stream().map(cgm::readingView).toList();
     }
 
     @PostMapping("/patients/{id}/refresh")

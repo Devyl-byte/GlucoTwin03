@@ -19,8 +19,9 @@ public class MealSimulationController {
     private final PredictionService predictions;
     private final MealSimulationRepository entries;
     private final ObjectMapper mapper;
-    public MealSimulationController(DemoPatientService demo,JournalService journal,FeatureBuilder builder,PredictionService predictions,MealSimulationRepository entries,ObjectMapper mapper) {
-        this.demo=demo;this.journal=journal;this.builder=builder;this.predictions=predictions;this.entries=entries;this.mapper=mapper;
+    private final DemoSession sessions;
+    public MealSimulationController(DemoPatientService demo,JournalService journal,FeatureBuilder builder,PredictionService predictions,MealSimulationRepository entries,ObjectMapper mapper,DemoSession sessions) {
+        this.demo=demo;this.journal=journal;this.builder=builder;this.predictions=predictions;this.entries=entries;this.mapper=mapper;this.sessions=sessions;
     }
     private void requireKnown(String patientId) {
         if(!demo.isKnownPatient(patientId))throw new IllegalArgumentException("Unknown synthetic patient");
@@ -28,7 +29,7 @@ public class MealSimulationController {
     @GetMapping
     public List<JsonNode> list(@PathVariable String patientId) {
         requireKnown(patientId);
-        return entries.findTop20ByPatientIdOrderByIdDesc(patientId).stream().map(row->{
+        return entries.findTop20ByPatientIdOrderByIdDesc(sessions.storageKey(patientId)).stream().map(row->{
             try{return mapper.readTree(row.recordJson);}catch(Exception e){throw new IllegalStateException("Invalid saved meal simulation",e);}
         }).toList();
     }
@@ -67,7 +68,7 @@ public class MealSimulationController {
         record.set("prediction",mapper.valueToTree(result));record.set("features",mapper.valueToTree(features));
         record.set("snapshot",snapshot);
         record.put("note","Hypothetical meal at a fixed synthetic baseline. Uncalibrated event score, not a glucose curve or a causal meal-response estimate.");
-        var row=new MealSimulationEntry();row.patientId=patientId;
+        var row=new MealSimulationEntry();row.patientId=sessions.storageKey(patientId);
         try{row.recordJson=mapper.writeValueAsString(record);}catch(Exception e){throw new IllegalStateException("Cannot encode meal simulation",e);}
         entries.saveAndFlush(row);
         return record;

@@ -22,7 +22,7 @@ test('concise evidence works offline, disclosures and downloads work, roadmap de
     for(const width of [1440,400]) {
       await page.setViewportSize({width,height:1000});await page.evaluate(()=>scrollTo(0,0));
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-      await page.screenshot({path:`../../docs/screenshots/evidence_simple_${theme}_${width}.png`,fullPage:true});
+      await page.screenshot({path:test.info().outputPath(`evidence_simple_${theme}_${width}.png`),fullPage:true});
     }
   }
   await page.getByText('About the 3D visuals',{exact:true}).click();

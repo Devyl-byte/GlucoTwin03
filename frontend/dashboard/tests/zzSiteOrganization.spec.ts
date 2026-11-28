@@ -8,7 +8,7 @@ test('destinations, deep links, history, mobile and future isolation', async ({ 
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/');
   const nav=page.getByRole('navigation',{name:'Main navigation'});
-  await expect(page.getByRole('heading',{level:1})).toContainText('A little closer');
+  await expect(page.getByRole('heading',{level:1})).toContainText('See the person.');
   await expect(page.getByTestId('landing-experience')).toHaveAttribute('data-scene-status','ready',{timeout:15000});
   await expect(page.locator('.journey-grid li')).toHaveCount(5);
   await nav.getByRole('link',{name:'Patient workspace'}).click();
@@ -70,7 +70,7 @@ test('score failure, review draft retention and connection recovery across navig
 test('overview and evidence work without the API, with keyboard navigation',async({page})=>{
   await page.route('**/api/**',r=>r.fulfill({status:503,json:{}}));
   await page.goto('/');
-  await expect(page.getByRole('heading',{level:1})).toContainText('A little closer');
+  await expect(page.getByRole('heading',{level:1})).toContainText('See the person.');
   const evidence=page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Evidence',exact:true});
   await evidence.focus(); await page.keyboard.press('Enter');
   await expect(page.getByRole('heading',{level:1})).toHaveText('What the prototype demonstrates');

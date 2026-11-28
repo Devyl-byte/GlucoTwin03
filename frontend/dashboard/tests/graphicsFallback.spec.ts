@@ -7,7 +7,7 @@ test('stalled graphics import reaches fallback while the patient workflow remain
   // Hold the module before GPU initialization, independently of local GPU speed.
   let release!:()=>void;
   const gate=new Promise<void>(resolve=>{release=resolve;});
-  await page.route('**/src/anatomy/scene.ts',async route=>{await gate;await route.abort();});
+  await page.route(/\/(?:src\/anatomy\/scene\.ts|assets\/scene-[^/]+\.js)(?:\?.*)?$/,async route=>{await gate;await route.abort();});
   try {
     await page.goto('/#workspace',{waitUntil:'domcontentloaded'});
     await openPatientTwin(page);

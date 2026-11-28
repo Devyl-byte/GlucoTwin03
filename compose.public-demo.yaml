@@ -1,0 +1,15 @@
+# Public synthetic staging profile. Expose the dashboard through an HTTPS reverse proxy.
+services:
+  spring:
+    environment:
+      GLUCOTWIN_PUBLIC_DEMO: "true"
+      GLUCOTWIN_PUBLIC_ORIGIN: "${GLUCOTWIN_PUBLIC_ORIGIN:?Set the exact origin of the public demo}"
+      GLUCOTWIN_SECURE_COOKIE: "${GLUCOTWIN_SECURE_COOKIE:-true}"
+      SPRING_DATASOURCE_URL: jdbc:h2:mem:public-demo;DB_CLOSE_DELAY=-1
+    ports: !reset []
+    volumes: !reset []
+  cgm-publisher:
+    profiles: [local-replay]
+  dashboard:
+    ports: !override
+      - "127.0.0.1:${GLUCOTWIN_PUBLIC_PORT:-3000}:80"

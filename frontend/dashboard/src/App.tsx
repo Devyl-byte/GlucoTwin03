@@ -20,6 +20,8 @@ const PatientWorklist = lazy(() => import('./workflow/PatientWorklist'));
 
 const API = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 const initialPatientId = new URLSearchParams(window.location.search).get("patient") === "DEMO-002" ? "DEMO-002" : "DEMO-001";
+const connectionUnavailable = "The patient service is unavailable. Try reconnecting in a moment.";
+const demoSessionEnded = "Your demo session ended. Retry connection to start a fresh session.";
 
 function scrollToDestination(destination: Destination, anchor: string) {
   const target = document.getElementById(anchor);
@@ -43,6 +45,7 @@ function App() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [connectionError, setConnectionError] = useState("");
+  const [sessionRevision, setSessionRevision] = useState(0);
   const [actionError, setActionError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState("");
@@ -50,6 +53,9 @@ function App() {
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const activePatient = useRef(patientId);
   const loadVersion = useRef(0);
+  const publicSession = useRef(false);
+  const sessionExpired = useRef(false);
+  const restartingSession = useRef(false);
   const workspaceReady = Boolean(!loading && data?.prediction);
   const workspaceHeading = useCallback((element: HTMLHeadingElement | null) => {
     if (!element || site.destination !== 'workspace') return;
@@ -76,20 +82,39 @@ function App() {
     return () => media.revert();
   }, { dependencies:[site.destination], revertOnUpdate:true });
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (restartSession = false) => {
+    if (restartingSession.current) return;
+    if (restartSession) restartingSession.current = true;
     const version = ++loadVersion.current;
     try {
-      const response = await fetch(`${API}/api/patients/${patientId}`, { cache: "no-store", signal: AbortSignal.timeout(6500) });
-      if (!response.ok) throw new Error(`Spring API returned ${response.status}`);
+      const headers = publicSession.current && !restartSession ? { "X-GlucoTwin-Demo-Session": "existing" } : undefined;
+      const response = await fetch(`${API}/api/patients/${patientId}`, { cache: "no-store", headers, signal: AbortSignal.timeout(6500) });
+      if (activePatient.current !== patientId || version !== loadVersion.current) return;
+      if (!response.ok) {
+        sessionExpired.current ||= response.status === 401 && publicSession.current;
+        setConnectionError(sessionExpired.current ? demoSessionEnded : connectionUnavailable);
+        setLoading(false);
+        return;
+      }
       const body = (await response.json()) as DashboardData;
       if (activePatient.current !== patientId || version !== loadVersion.current) return;
+      if (sessionExpired.current && restartSession) {
+        sessionExpired.current = false;
+        setReadiness(null);
+        setActionError("");
+        setNotice("");
+        setSessionRevision(value => value + 1);
+      }
+      publicSession.current = body.publicDemoSession === true;
       setData(body);
       setConnectionError("");
       setLoading(false);
     } catch {
       if (activePatient.current !== patientId || version !== loadVersion.current) return;
-      setConnectionError("Can’t reach the GlucoTwin API. Check that the stack is running, then retry.");
+      setConnectionError(sessionExpired.current ? demoSessionEnded : connectionUnavailable);
       setLoading(false);
+    } finally {
+      if (restartSession) restartingSession.current = false;
     }
   }, [patientId]);
 
@@ -115,9 +140,9 @@ function App() {
     setNotice("");
     try {
       const response = await fetch(`${API}/api/patients/${patientId}/refresh`, { method: "POST", signal: AbortSignal.timeout(15000) });
-      const result = (await response.json()) as Prediction;
+      const result = (await response.json()) as Prediction & { error?: string };
       if (activePatient.current !== patientId) return;
-      if (!response.ok && result.status !== "unavailable") throw new Error("The score request failed. Retry after checking the services.");
+      if (!response.ok && result.status !== "unavailable") throw new Error(result.error || "The score request failed. Retry after checking the services.");
       await load();
       if (activePatient.current !== patientId) return;
       setNewAttemptRevision(value => value + 1);
@@ -148,19 +173,19 @@ function App() {
         <strong>Research use only</strong><span>Synthetic patient and CGM data. Uncalibrated model score. No diagnosis, dosing, or emergency use.</span>
       </section>}
 
-      {connectionError && site.destination === 'workspace' && <div className="connection-warning" role="alert">Connection lost. Displaying the last loaded patient record; changes are disabled until the API reconnects. Your review draft is preserved. <button className="button button-secondary" onClick={() => void load()}>Retry connection</button></div>}
+      {data && connectionError && ['workspace', 'future'].includes(site.destination) && <div className="connection-warning" role="alert">{connectionError} {connectionError !== demoSessionEnded && 'The dashboard is showing the last loaded record. Changes are paused and your review draft is preserved.'} <button className="button button-secondary" onClick={() => void load(true)}>Retry connection</button></div>}
 
       <div data-destination="overview" hidden={site.destination !== 'overview'}>{site.destination === 'overview' && <LandingExperience />}<Overview /></div>
       <div data-destination="evidence" hidden={site.destination !== 'evidence'}><Evidence /></div>
       <div id="workspace" data-destination="workspace" hidden={site.destination !== 'workspace'}>
-        {!workspaceVisited ? null : loading ? <div className="destination-loading" role="status">Loading the synthetic patient…<div className="skeleton panel-skeleton" /></div> : !data || !prediction ? <section className="error-panel" role="alert"><h1 tabIndex={-1}>Patient data is unavailable</h1><p>{connectionError}</p><button className="button button-primary" onClick={() => void load()}>Retry connection</button></section> : <SectionLoadBoundary><Suspense fallback={<p role="status">Preparing the patient workspace…</p>}>
+        {!workspaceVisited ? null : loading ? <div className="destination-loading" role="status">Loading the synthetic patient…<div className="skeleton panel-skeleton" /></div> : !data || !prediction ? <section className="error-panel" role="alert"><h1 tabIndex={-1}>Patient data is unavailable</h1><p>{connectionError}</p><button className="button button-primary" onClick={() => void load(true)}>Retry connection</button></section> : <SectionLoadBoundary key={sessionRevision}><Suspense fallback={<p role="status">Preparing the patient workspace…</p>}>
       <section id="patient-record" className="page-heading">
         <div><h1 ref={workspaceHeading} tabIndex={-1}>Patient workspace</h1><p className="subheading">{patientId}</p></div>
         <div className="heading-actions"><div className="patient-switcher"><label htmlFor="patient-select">Synthetic scenario</label><select id="patient-select" value={patientId} onChange={(event) => selectPatient(event.target.value)}><option value="DEMO-001">Patient 001 · lower-score case</option><option value="DEMO-002">Patient 002 · high-score case</option></select></div></div>
       </section>
 
       <nav className="workspace-nav workflow-path" aria-label="Dashboard sections"><a href="#patient-record"><span aria-hidden="true">01</span>Patient &amp; meal</a><a href="#phase-one-flow"><span aria-hidden="true">02</span>Glucose history</a><a href="#score-step"><span aria-hidden="true">03</span>Score &amp; factors</a><a href="#workflow-section"><span aria-hidden="true">04</span>Follow-up</a><a href="#review-section"><span aria-hidden="true">05</span>Review</a></nav>
-      <section className="workspace-mode" aria-label="Data source and service status"><strong>{prediction.reason === 'module_preview_no_model' || data.patient.displayName.startsWith('PREVIEW ONLY') ? 'PREVIEW · synthetic case · scoring unavailable' : 'SYNTHETIC RESEARCH DEMO'}</strong><div className="workspace-services"><span>{connectionError ? 'Patient API disconnected' : 'Patient API connected'}</span><span>{connectionError || !readiness ? 'Model status unconfirmed' : readiness.model.status === 'ready' ? 'Model ready' : 'Model unavailable'}</span></div></section>
+      <section className="workspace-mode" aria-label="Data source and service status"><strong>{prediction.reason === 'module_preview_no_model' || data.patient.displayName.startsWith('PREVIEW ONLY') ? 'PREVIEW · synthetic case · scoring unavailable' : data.publicDemoSession ? 'YOUR SYNTHETIC DEMO SESSION' : 'SYNTHETIC RESEARCH DEMO'}</strong><div className="workspace-services"><span>{connectionError ? 'Patient API disconnected' : 'Patient API connected'}</span><span>{connectionError || !readiness ? 'Model status unconfirmed' : readiness.model.status === 'ready' ? 'Model ready' : 'Model unavailable'}</span></div></section>
       <details className="workspace-disclosure workspace-worklist" open={worklistOpen} onToggle={event => setWorklistOpen(event.currentTarget.open)}>
         <summary>Browse synthetic patients</summary>
         {site.destination === 'workspace' && worklistOpen && <SectionLoadBoundary><Suspense fallback={<p role="status">Loading patient worklist…</p>}><PatientWorklist api={`${API}/api`} patientId={patientId} revision={newAttemptRevision} onSelect={selectPatient} /></Suspense></SectionLoadBoundary>}
@@ -229,7 +254,7 @@ function App() {
       </div>
       <div id="future" data-destination="future" hidden={site.destination !== 'future'}>
         <header className="destination-heading"><p className="section-label">Future lab · simulated</p><h1 tabIndex={-1}>Explore a possible future interface</h1><p>Scripted glucose stories demonstrate interaction ideas. These curves are fictional and do not predict the effect of a meal or treatment.</p></header>
-        {futureVisited && data ? <SectionLoadBoundary><Suspense fallback={<p role="status">Preparing the scenario explorer…</p>}><TwinExperience key={patientId} data={data} api={`${API}/api`} fixedPhase="vision" active={site.destination === 'future'} /></Suspense></SectionLoadBoundary> : <div className="error-panel"><p>{loading ? 'Loading a synthetic meal baseline…' : 'A patient record is needed to start the scenarios.'}</p>{!loading && <button className="button button-secondary" onClick={() => void load()}>Retry patient connection</button>}</div>}
+        {futureVisited && data ? <SectionLoadBoundary key={sessionRevision}><Suspense fallback={<p role="status">Preparing the scenario explorer…</p>}><TwinExperience key={patientId} data={data} api={`${API}/api`} fixedPhase="vision" active={site.destination === 'future'} /></Suspense></SectionLoadBoundary> : <div className="error-panel"><p>{loading ? 'Loading a synthetic meal baseline…' : 'A patient record is needed to start the scenarios.'}</p>{!loading && <button className="button button-secondary" onClick={() => void load(true)}>Retry patient connection</button>}</div>}
         <ValidationRoadmap />
       </div>
       <footer className="page-footer"><span>GlucoTwin · Working research prototype</span><span>Model score is uncalibrated. No diagnosis, dosing, or emergency use.</span></footer>

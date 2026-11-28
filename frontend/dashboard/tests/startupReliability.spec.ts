@@ -1,10 +1,13 @@
 import { test, expect } from './fixtures';
 
+const landingModule = /\/(?:src\/landing\/experience\.ts|assets\/experience-[^/]+\.js)(?:\?.*)?$/;
+const mealModule = /\/(?:src\/meal\/MealSimulator\.tsx|assets\/MealSimulator-[^/]+\.js)(?:\?.*)?$/;
+
 test('overview defers workspace modules and polling until the workspace is opened', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', request => requests.push(new URL(request.url()).pathname));
   // Keep graphics out of this network/loading regression.
-  await page.route('**/src/landing/experience.ts', route => route.abort());
+  await page.route(landingModule, route => route.abort());
   await page.goto('/');
   await expect(page.locator('.landing-fallback')).toBeVisible();
   expect(requests.some(url => /TwinExperience|MealSimulator|ResearchWorkflow/.test(url))).toBe(false);
@@ -26,7 +29,7 @@ test('stalled overview import reaches a retryable fallback and preserves the pat
   test.setTimeout(45000);
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
-  await page.route('**/src/landing/experience.ts', async route => { await gate; await route.abort(); });
+  await page.route(landingModule, async route => { await gate; await route.abort(); });
   try {
     await page.goto('/');
     await expect(page.locator('.landing-loading')).toBeVisible();
@@ -39,14 +42,14 @@ test('stalled overview import reaches a retryable fallback and preserves the pat
 });
 
 test('a failed workspace download preserves navigation and can recover after reload', async ({ page }) => {
-  await page.route('**/src/meal/MealSimulator.tsx', route => route.abort());
+  await page.route(mealModule, route => route.abort());
   await page.goto('/#workspace');
   await expect(page.getByText('This section could not load', { exact: true })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await nav.getByRole('link', { name: 'Evidence', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'What the prototype demonstrates' })).toBeVisible();
   await nav.getByRole('link', { name: 'Patient workspace', exact: true }).click();
-  await page.unroute('**/src/meal/MealSimulator.tsx');
+  await page.unroute(mealModule);
   await page.getByRole('button', { name: 'Reload page', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Connected patient cockpit' })).toBeVisible();
 });

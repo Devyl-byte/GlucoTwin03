@@ -7,7 +7,9 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class JournalService {
@@ -16,9 +18,10 @@ public class JournalService {
     private final DemoPatientService demo;
     private final CgmService cgm;
     private final ObjectMapper mapper;
+    private final DemoSession sessions;
 
-    public JournalService(JournalRepository entries, ReviewRepository reviews, DemoPatientService demo, CgmService cgm, ObjectMapper mapper) {
-        this.entries = entries; this.reviews = reviews; this.demo = demo; this.cgm = cgm; this.mapper = mapper;
+    public JournalService(JournalRepository entries, ReviewRepository reviews, DemoPatientService demo, CgmService cgm, ObjectMapper mapper, DemoSession sessions) {
+        this.entries = entries; this.reviews = reviews; this.demo = demo; this.cgm = cgm; this.mapper = mapper; this.sessions = sessions;
     }
 
     public List<CgmReading> history(String patientId) {
@@ -51,7 +54,7 @@ public class JournalService {
     public JsonNode inputSnapshot(String patientId, List<CgmReading> history) {
         var input = new LinkedHashMap<String, Object>();
         input.put("patient", demo.patient(patientId)); input.put("currentMeal", demo.meal(patientId));
-        input.put("cgmHistory", history.stream().map(JournalService::readingView).toList());
+        input.put("cgmHistory", history.stream().map(cgm::readingView).toList());
         return mapper.valueToTree(input);
     }
 
@@ -63,7 +66,7 @@ public class JournalService {
     public JournalEntry save(String patientId, JsonNode input, PredictionResponse prediction) {
         try {
             var row = new JournalEntry();
-            row.predictionId = UUID.randomUUID().toString(); row.patientId = patientId; row.mealId = demo.mealId(patientId);
+            row.predictionId = UUID.randomUUID().toString(); row.patientId = sessions.storageKey(patientId); row.mealId = demo.mealId(patientId);
             row.baselineAt = demo.baselineAt(); row.inputHash = hash(input);
             // Recheck after inference: observations arriving while a model call runs
             // cannot be counted as prospectively collected after the issued result.
@@ -79,7 +82,7 @@ public class JournalService {
 
     public JournalEntry latestEntry(String patientId) {
         if (!demo.isKnownPatient(patientId)) throw new IllegalArgumentException("Unknown synthetic patient");
-        return entries.findFirstByPatientIdAndMealIdOrderBySequenceDesc(patientId, demo.mealId(patientId)).orElse(null);
+        return entries.findFirstByPatientIdAndMealIdOrderBySequenceDesc(sessions.storageKey(patientId), demo.mealId(patientId)).orElse(null);
     }
 
     public PredictionResponse prediction(JournalEntry row) {
@@ -89,13 +92,19 @@ public class JournalService {
 
     public JournalView latest(String patientId) { return view(latestEntry(patientId), patientId); }
     public JournalView get(String predictionId) {
-        JournalEntry entry = entries.findByPredictionId(predictionId).orElseThrow(() -> new IllegalArgumentException("Unknown saved prediction"));
-        return view(entry, entry.patientId);
+        String prefix = sessions.storageKey("");
+        var entry = entries.findByPredictionIdAndPatientIdStartingWith(predictionId, prefix).orElse(null);
+        String patientId = entry == null ? null : sessions.localValue(entry.patientId);
+        if (patientId == null || !demo.isKnownPatient(patientId)) {
+            if (sessions.enabled()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown saved prediction");
+            throw new IllegalArgumentException("Unknown saved prediction");
+        }
+        return view(entry, patientId);
     }
     public List<JournalView> worklist() { return demo.patients().stream().map(p -> latest(p.patientId())).toList(); }
     public List<JournalView> historyEntries(String patientId) {
         latestEntry(patientId); // Validate patient even if its journal is empty.
-        return entries.findByPatientIdOrderBySequenceDesc(patientId).stream().map(row -> view(row, patientId)).toList();
+        return entries.findByPatientIdOrderBySequenceDesc(sessions.storageKey(patientId)).stream().map(row -> view(row, patientId)).toList();
     }
 
     public JournalView review(String predictionId, String action, String note) {
@@ -121,7 +130,7 @@ public class JournalService {
             boolean changed = row != null && !row.inputHash.equals(hash(inputSnapshot(patientId, history(patientId))));
             return new JournalView(row == null ? null : row.predictionId, patientId, input.path("patient").path("displayName").asText(), row == null ? demo.mealId(patientId) : row.mealId,
                 t0, row == null ? null : row.computedAt, t0.plus(Duration.ofMinutes(120)), "synthetic_replay", row == null ? hash(input) : row.inputHash,
-                row != null && prospective(row), row != null && last != null && !row.predictionId.equals(last.predictionId), changed, base, base != null && base >= 180,
+                row != null && prospective(row, patientId), row != null && last != null && !row.predictionId.equals(last.predictionId), changed, base, base != null && base >= 180,
                 quality(savedHistory, t0), prediction, input, outcome(row, patientId, t0, base, prediction, changed),
                 reviewRows.isEmpty() ? "awaiting_review" : reviewRows.getLast().action.equals("reviewed") ? "reviewed" : "awaiting_review",
                 reviewRows.stream().map(r -> new JournalView.Review(r.recordedAt, r.action, r.note)).toList());
@@ -148,20 +157,19 @@ public class JournalService {
         boolean reached = max != null && max >= 180, rose = rise != null && rise >= 40;
         Boolean event = reached || rose ? Boolean.TRUE : complete && base != null ? Boolean.FALSE : null;
         String status = event == Boolean.TRUE ? "event_observed" : complete && base != null ? "no_event_observed_complete" : groups.containsKey(end) ? "insufficient_follow_up" : valid.isEmpty() ? "awaiting_outcome" : "partial_follow_up";
-        boolean comparable = row != null && prospective(row) && !changed && "available".equals(prediction.status()) && prediction.predictedEvent() != null && event != null;
+        boolean comparable = row != null && prospective(row, patientId) && !changed && "available".equals(prediction.status()) && prediction.predictedEvent() != null && event != null;
         // An early-arriving future reading makes the whole attempt retrospective.
         if (row != null && valid.stream().anyMatch(r -> r.getId() != null && r.getId() <= row.observationCutoffId)) comparable = false;
         return new JournalView.Outcome(status, 8, samples, complete, conflicts, event,
             reached ? Boolean.TRUE : complete ? Boolean.FALSE : null, rise == null ? null : rose ? Boolean.TRUE : complete ? Boolean.FALSE : null, max, rise,
             comparable ? prediction.predictedEvent().equals(event) : null,
-            valid.stream().map(JournalService::readingView).toList(),
+            valid.stream().map(cgm::readingView).toList(),
             "Fictional synthetic follow-up; not generated by the model. Complete means eight 15-minute samples, not continuous coverage. Missing samples cannot establish a negative outcome.");
     }
 
-    private boolean prospective(JournalEntry row) {
-        return row.prospective && cgm.readings(row.patientId).stream()
+    private boolean prospective(JournalEntry row, String patientId) {
+        return row.prospective && cgm.readings(patientId).stream()
             .filter(r -> r.getObservedAt().isAfter(row.baselineAt) && !r.getObservedAt().isAfter(row.baselineAt.plus(Duration.ofMinutes(120))))
             .noneMatch(r -> r.getReceivedAt() == null || !r.getReceivedAt().isAfter(row.computedAt));
     }
-    public static CgmReadingView readingView(CgmReading r) { return new CgmReadingView(r.getEventId(), r.getObservedAt(), r.getGlucoseMgDl(), r.getSource(), r.getReceivedAt()); }
 }

@@ -25,7 +25,7 @@ test('real services persist physiology, context and curves, keep event scoring i
   expect(rows[0].input.scenario.carbsGrams).toBe(40);
   const other=await(await request.get(`${api}/patients/DEMO-002/twin/forecasts`)).json();expect(other).toHaveLength(0);
   await page.mouse.move(0,0);
-  await page.screenshot({path:'../../docs/screenshots/twin_backend_desktop.png',fullPage:true});
+  await page.screenshot({path:test.info().outputPath('twin_backend_desktop.png'),fullPage:true});
   await page.getByRole('button',{name:'Previous sample',exact:true}).click();
   await expect(panel.getByTestId('replay-forecast')).toHaveCount(0);
   await panel.getByText('Record meal or wearable context at selected reading',{exact:true}).click();
@@ -41,14 +41,14 @@ test('real services persist physiology, context and curves, keep event scoring i
   await page.setViewportSize({width:400,height:860});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.mouse.move(0,0);
-  await page.screenshot({path:'../../docs/screenshots/twin_backend_mobile.png',fullPage:true});
+  await page.screenshot({path:test.info().outputPath('twin_backend_mobile.png'),fullPage:true});
   // Response loss never fabricates a browser fallback.
   await page.route('**/twin/forecasts',r=>r.fulfill({status:503,json:{reason:'TEST: twin offline'}}));
   await panel.getByRole('button',{name:'Run & save twin forecast'}).click();
   await expect(panel.getByRole('alert')).toContainText('No substitute forecast');
   await expect(panel.getByTestId('replay-forecast')).toHaveCount(0);
   await expect(panel.getByLabel('Additional carbohydrate (g)',{exact:true})).toHaveValue('40');
-  await panel.screenshot({path:'../../docs/screenshots/twin_backend_unavailable.png'});
+  await panel.screenshot({path:test.info().outputPath('twin_backend_unavailable.png')});
   await page.unroute('**/twin/forecasts');
   await panel.getByRole('button',{name:'Run & save twin forecast'}).focus();await page.keyboard.press('Enter');
   await expect(panel.getByTestId('replay-forecast')).toBeVisible({timeout:65000});

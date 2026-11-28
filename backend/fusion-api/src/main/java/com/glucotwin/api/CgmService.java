@@ -1,5 +1,7 @@
 package com.glucotwin.api;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -8,10 +10,12 @@ import org.springframework.stereotype.Service;
 public class CgmService {
     private final CgmReadingRepository repository;
     private final DemoPatientService demo;
+    private final DemoSession sessions;
 
-    public CgmService(CgmReadingRepository repository, DemoPatientService demo) {
+    public CgmService(CgmReadingRepository repository, DemoPatientService demo, DemoSession sessions) {
         this.repository = repository;
         this.demo = demo;
+        this.sessions = sessions;
     }
 
     public CgmIngestResponse ingest(CgmEventRequest request) {
@@ -25,22 +29,24 @@ public class CgmService {
             || request.source() == null || request.source().isBlank() || request.source().length() > 80 || request.observedAt() == null) {
             throw new IllegalArgumentException("Invalid event ID, source or observation timestamp");
         }
-        var existing = repository.findByEventId(request.eventId());
-        if (existing.isPresent()) return duplicate(existing.get(), request);
+        String eventKey = sessions.storageKey(request.eventId());
+        String patientKey = sessions.storageKey(request.patientId());
+        var existing = repository.findByEventId(eventKey);
+        if (existing.isPresent()) return duplicate(existing.get(), request, patientKey);
         try {
             // saveAndFlush owns its transaction. A racing duplicate can roll back
             // there without poisoning an outer transaction after we return 202.
-            repository.saveAndFlush(new CgmReading(request.eventId(), request.patientId(), request.observedAt(), request.glucoseMgDl(), request.source()));
+            repository.saveAndFlush(new CgmReading(eventKey, patientKey, request.observedAt(), request.glucoseMgDl(), request.source()));
             return new CgmIngestResponse("accepted", request.eventId());
         } catch (DataIntegrityViolationException duplicateRace) {
-            var winner = repository.findByEventId(request.eventId());
-            if (winner.isPresent()) return duplicate(winner.get(), request);
+            var winner = repository.findByEventId(eventKey);
+            if (winner.isPresent()) return duplicate(winner.get(), request, patientKey);
             throw duplicateRace; // A different storage failure must not be reported as a duplicate.
         }
     }
 
-    private CgmIngestResponse duplicate(CgmReading saved, CgmEventRequest request) {
-        if (!saved.getPatientId().equals(request.patientId()) || !saved.getObservedAt().equals(request.observedAt())
+    private CgmIngestResponse duplicate(CgmReading saved, CgmEventRequest request, String patientKey) {
+        if (!saved.getPatientId().equals(patientKey) || !saved.getObservedAt().equals(request.observedAt())
             || Double.compare(saved.getGlucoseMgDl(), request.glucoseMgDl()) != 0 || !saved.getSource().equals(request.source())) {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
                 "event_id_conflict: an existing event ID has different content; original reading preserved");
@@ -50,7 +56,21 @@ public class CgmService {
 
     public List<CgmReading> readings(String patientId) {
         if (!demo.isKnownPatient(patientId)) throw new IllegalArgumentException("Unknown synthetic patient");
-        return repository.findByPatientIdOrderByObservedAtAsc(patientId).stream()
-            .sorted(java.util.Comparator.comparing(CgmReading::getObservedAt).thenComparing(CgmReading::getId)).toList();
+        var stored = repository.findByPatientIdOrderByObservedAtAsc(sessions.storageKey(patientId));
+        var readings = new ArrayList<CgmReading>();
+        if (sessions.enabled()) readings.addAll(demo.startingReadings(patientId));
+        readings.addAll(stored);
+        readings.sort(Comparator.comparing(CgmReading::getObservedAt)
+            .thenComparing(CgmReading::getId, Comparator.nullsFirst(Comparator.naturalOrder())));
+        return readings;
+    }
+
+    public CgmReadingView readingView(CgmReading reading) {
+        return new CgmReadingView(eventId(reading), reading.getObservedAt(), reading.getGlucoseMgDl(),
+            reading.getSource(), reading.getReceivedAt());
+    }
+
+    String eventId(CgmReading reading) {
+        return reading.getId() == null ? reading.getEventId() : sessions.localValue(reading.getEventId());
     }
 }

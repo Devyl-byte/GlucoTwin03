@@ -81,14 +81,14 @@ test('score and medication markers are independent of glucose and fictional play
  await workspace.getByRole('checkbox',{name:'Highlight medication context'}).check();
  await expect(stage).toHaveAttribute('data-medication-context','shown');
  await expect(stage).toHaveAttribute('data-glucose','142');
- await stage.screenshot({path:'../../docs/screenshots/visual_twin_context_desktop.png'});
+ await stage.screenshot({path:test.info().outputPath('visual_twin_context_desktop.png')});
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Future lab',exact:true}).click();
  const future=page.locator('[data-destination=future]');
  await future.getByLabel('Fictional glucose story').selectOption('countdown');
  await expect(future.getByTestId('anatomy-stage')).toHaveAttribute('data-score-context','0.8');
  await expect(future.getByTestId('anatomy-stage')).toHaveAttribute('data-glucose','112');
- await future.getByTestId('projection-panel').screenshot({path:'../../docs/screenshots/visual_twin_projection_desktop.png'});
+ await future.getByTestId('projection-panel').screenshot({path:test.info().outputPath('visual_twin_projection_desktop.png')});
  await page.setViewportSize({width:400,height:860});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await future.getByTestId('projection-panel').screenshot({path:'../../docs/screenshots/visual_twin_projection_mobile.png'});
+ await future.getByTestId('projection-panel').screenshot({path:test.info().outputPath('visual_twin_projection_mobile.png')});
 });

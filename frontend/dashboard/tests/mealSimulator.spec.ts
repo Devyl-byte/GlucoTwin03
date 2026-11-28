@@ -50,7 +50,7 @@ test('returned meal scores drive a separate labeled twin and edits clear stale o
   await meal.getByRole('button',{name:'Simulate this meal'}).click();
   await expect(meal.getByTestId('meal-simulation-score')).toHaveText('0.210');await expect(stage).toHaveAttribute('data-body-tone','neutral');
   await page.setViewportSize({width:400,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await meal.locator('.meal-form-grid').screenshot({path:'../../docs/screenshots/meal_form_mobile.png'});
+  await meal.locator('.meal-form-grid').screenshot({path:test.info().outputPath('meal_form_mobile.png')});
   await meal.getByRole('button',{name:'Hide meal simulation twin'}).click();expect(errors).toEqual([]);
 });
 

@@ -27,7 +27,7 @@ test('recorded stream updates the body; scrubbing freezes selection without chan
   await expect(stage).toHaveAttribute('data-glucose', '142');
   rows = [...source, row(15, 185)];
   await expect(stage).toHaveAttribute('data-glucose', '185', { timeout: 8000 });
-  await expect(stage).toHaveAttribute('data-signal-color', '#dc5b66');
+  await expect(stage).toHaveAttribute('data-body-tone', 'attention');
   await expect(page.locator('.meal-context-meta')).toContainText('142 mg/dL');
   await expect(page.locator('[data-destination=workspace] .timeline-chart')).toHaveAttribute('aria-label',/185/);
   await sample(page, 0);
@@ -37,7 +37,7 @@ test('recorded stream updates the body; scrubbing freezes selection without chan
   await expect(stage).toHaveAttribute('data-glucose', '130');
   await page.getByRole('button', { name: 'Follow latest', exact: true }).click();
   await expect(stage).toHaveAttribute('data-glucose', '200');
-  await page.getByTestId('twin-experience').filter({visible:true}).screenshot({ path: '../../docs/screenshots/twin_recorded_desktop.png' });
+  await page.getByTestId('twin-experience').filter({visible:true}).screenshot({ path: test.info().outputPath('twin_recorded_desktop.png') });
   expect(errors).toEqual([]);
 });
 
@@ -57,11 +57,11 @@ test('future scripts drive body and chart without replacing a score or writing t
   await page.getByRole('button', { name: 'Explore the pancreas', exact: true }).click();
   await expect(stage).toHaveAttribute('data-view', 'pancreas');
   await page.waitForTimeout(600);
-  await page.getByTestId('twin-experience').filter({visible:true}).screenshot({ path: '../../docs/screenshots/twin_vision_pancreas.png' });
+  await page.getByTestId('twin-experience').filter({visible:true}).screenshot({ path: test.info().outputPath('twin_vision_pancreas.png') });
   await page.getByLabel('Fictional glucose story').selectOption('dip');
   await sample(page, 4);
   await expect(stage).toHaveAttribute('data-glucose', '65');
-  await expect(stage).toHaveAttribute('data-signal-color', '#4489e3');
+  await expect(stage).toHaveAttribute('data-body-tone', 'attention');
   await expect(page.locator('.score-reading')).toHaveText('—');
   await expect(page.locator('.meal-context-meta')).toContainText('142 mg/dL');
   await page.getByRole('navigation', { name:'Main navigation' }).getByRole('link', { name:'Patient workspace',exact:true }).click();
@@ -73,23 +73,26 @@ test('playback advances one sample, pauses, ends, and patient switching resets m
   await page.route('**/api/patients/DEMO-001/cgm', route => route.fulfill({ json: source }));
   await go(page);
   // Freeze the replay clock so the final sample cannot race a slow software-WebGL click.
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
+  const settledAt = Date.now();
+  await page.clock.install({ time: settledAt });
+  await page.clock.pauseAt(settledAt + 60_000);
   const stage = page.getByTestId('anatomy-stage').filter({visible:true});
-  await page.getByRole('button', { name: 'Play replay', exact: true }).click();
+  await page.getByRole('button', { name: 'Play replay', exact: true }).press('Enter');
   await expect(stage).toHaveAttribute('data-playing', 'true');
   await page.clock.runFor(1000);
   await expect(stage).toHaveAttribute('data-glucose', '136');
-  await page.getByRole('button', { name: 'Pause replay', exact: true }).click();
+  await page.getByRole('button', { name: 'Pause replay', exact: true }).press('Enter');
   await expect(stage).toHaveAttribute('data-playing', 'false');
-  const held = await stage.getAttribute('data-glucose');
   await page.clock.runFor(1300);
-  await expect(stage).toHaveAttribute('data-glucose', held!);
+  await expect(stage).toHaveAttribute('data-glucose', '136');
   await expect(stage).toHaveAttribute('data-playing', 'false');
-  await page.getByRole('button', { name: 'Play replay', exact: true }).click();
-  await page.clock.runFor(2100);
+  await page.getByRole('button', { name: 'Play replay', exact: true }).press('Enter');
+  await page.clock.runFor(1000);
+  await expect(stage).toHaveAttribute('data-glucose', '142');
+  await page.clock.runFor(1000);
   await expect(stage).toHaveAttribute('data-playing', 'false', { timeout: 5000 });
   await expect(stage).toHaveAttribute('data-glucose', '142');
+  await page.clock.resume();
   await page.getByRole('navigation', { name:'Main navigation' }).getByRole('link', { name:'Future lab',exact:true }).click();
   await expect(page.getByTestId('anatomy-stage').filter({visible:true})).toHaveAttribute('data-status','ready',{timeout:15000});
   await sample(page, 4);
@@ -114,9 +117,11 @@ test('stream failure clears overlay and retry restores it; conflicting timestamp
   await expect(stage).toHaveAttribute('data-glucose', 'none', { timeout: 8000 });
   await expect(page.getByRole('button', { name: 'Play replay', exact: true })).toBeDisabled();
   await expect(page.locator('.timeline-warning').filter({visible:true})).toContainText('stream unavailable');
-  mode = 'good';
+  const retried = page.waitForResponse('**/api/patients/DEMO-001/cgm');
   await page.getByRole('button', { name: 'Retry glucose stream' }).click();
-  await expect(stage).toHaveAttribute('data-glucose', '142');
+  await retried;
+  mode = 'good';
+  await expect(stage).toHaveAttribute('data-glucose', '142', { timeout: 8000 });
   mode = 'conflict';
   await expect(page.locator('.timeline-warning').filter({visible:true})).toContainText('Conflicting glucose', { timeout: 8000 });
   await expect(stage).toHaveAttribute('data-glucose', 'none');
@@ -138,10 +143,10 @@ test('mobile and reduced motion support both phases and keyboard sample selectio
   await expect(page.getByTestId('anatomy-stage').filter({visible:true})).toHaveAttribute('data-glucose', '159');
   await expect(page.getByTestId('anatomy-stage').filter({visible:true})).toHaveAttribute('data-playing', 'false');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByTestId('twin-experience').filter({visible:true}).screenshot({ path: '../../docs/screenshots/twin_vision_mobile.png' });
+  await page.getByTestId('twin-experience').filter({visible:true}).screenshot({ path: test.info().outputPath('twin_vision_mobile.png') });
   await page.getByRole('navigation', { name:'Main navigation' }).getByRole('link', { name:'Patient workspace',exact:true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByTestId('twin-experience').filter({visible:true}).screenshot({ path: '../../docs/screenshots/twin_recorded_mobile.png' });
+  await page.getByTestId('twin-experience').filter({visible:true}).screenshot({ path: test.info().outputPath('twin_recorded_mobile.png') });
 });
 
 test('empty and malformed stream never invent readings', async ({ page }) => {

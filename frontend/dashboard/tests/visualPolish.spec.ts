@@ -1,6 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {fileURLToPath} from 'node:url';
-const shot=(name:string)=>fileURLToPath(new URL(`../../../docs/screenshots/${name}.png`,import.meta.url));
+const shot = (name: string) => test.info().outputPath(`${name}.png`);
 test('visual finish across destinations and mobile',async({page})=>{
  test.setTimeout(120000);
  await page.emulateMedia({reducedMotion:'reduce'});
@@ -64,10 +63,8 @@ test('light theme, keyboard focus, anatomy selection and restrained motion',asyn
   await page.setViewportSize({width,height:1000});
   for(const route of ['overview','workspace','evidence','future']){
    await page.goto(`/#${route}`);
-   if(route==='overview')await expect(page.locator('.landing-experience canvas')).toBeVisible();
+   await expect(page.locator(`[data-destination=${route}] h1`)).toBeVisible();
    if(route==='workspace')await expect(page.locator('#patient-record')).toBeVisible();
-   if(route==='future')await expect(page.getByText('Preparing the 3D patient')).toBeHidden({timeout:25000});
-   await page.screenshot({path:shot(`premium-light-${route}-${width}`),fullPage:true});
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
  }

@@ -29,6 +29,7 @@ class JournalIntegrationTest {
     @Autowired ReviewRepository reviews;
     @Autowired CgmReadingRepository readings;
     @Autowired ObjectMapper mapper;
+    @Autowired DemoSession sessions;
     @Autowired MockMvc mvc;
     @MockitoBean PredictionClient client;
 
@@ -131,7 +132,7 @@ class JournalIntegrationTest {
         mvc.perform(post("/api/journal/"+first.predictionId()+"/reviews").contentType("application/json").content("{\"action\":\"reviewed\",\"note\":\"TEST: reviewed synthetic meal\"}"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.reviewState").value("reviewed"));
         journal.review(first.predictionId(), "reopened", "TEST: follow-up needs review");
-        var fresh = new JournalService(entries, reviews, demo, cgm, mapper);
+        var fresh = new JournalService(entries, reviews, demo, cgm, mapper, sessions);
         assertEquals(first.snapshot(), fresh.get(first.predictionId()).snapshot());
         assertEquals(2, fresh.get(first.predictionId()).reviews().size());
         assertEquals("awaiting_review", fresh.get(first.predictionId()).reviewState());

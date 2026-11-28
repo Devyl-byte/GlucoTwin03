@@ -5,10 +5,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.time.Instant;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Component;
 public class DemoPatientService {
     private final ObjectMapper mapper;
     private final Map<String, JsonNode> roots = new LinkedHashMap<>();
+    private final Map<String, List<CgmReading>> startingReadings = new LinkedHashMap<>();
     @Value("${SIMULATED_MEAL_TIME:2026-10-30T12:00:00Z}")
     private String baselineAt = "2026-10-30T12:00:00Z";
 
@@ -34,8 +37,18 @@ public class DemoPatientService {
             if (patientId.isBlank() || roots.putIfAbsent(patientId, root) != null) {
                 throw new IllegalStateException("Each demo fixture needs a unique synthetic patient ID");
             }
+            var readings = new ArrayList<CgmReading>();
+            for (var row : root.path("cgmHistory")) {
+                int minutes = row.path("minutesBefore").asInt();
+                readings.add(new CgmReading(patientId + "-SESSION-HISTORY-" + minutes, patientId,
+                    baselineAt().minus(Duration.ofMinutes(minutes)), row.path("glucoseMgDl").asDouble(),
+                    "synthetic-session-fixture"));
+            }
+            startingReadings.put(patientId, List.copyOf(readings));
         }
     }
+
+    List<CgmReading> startingReadings(String patientId) { return startingReadings.get(patientId); }
 
     public boolean isKnownPatient(String patientId) { return roots.containsKey(patientId); }
     public JsonNode patientNode(String patientId) { return root(patientId).path("patient"); }

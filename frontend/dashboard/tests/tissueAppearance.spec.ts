@@ -16,13 +16,13 @@ test('natural anatomy can be inspected independently of the glucose overlay', as
   const capture = () => canvas.screenshot({ style: '.twin-stage > :not(canvas) { visibility: hidden !important; }' });
   const withOverlay = await capture();
   await overlay.uncheck();
-  await expect(page.locator('.twin-signal-key')).toContainText('OVERLAY HIDDEN');
+  await expect(page.locator('.twin-signal-key')).toContainText('Glucose overlay off');
   const withoutOverlay = await capture();
   expect(withoutOverlay.equals(withOverlay)).toBe(false);
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name:'Evidence', exact:true }).click();
   await page.goBack();
   await expect(overlay).not.toBeChecked();
-  await expect(page.locator('.twin-signal-key')).toContainText('OVERLAY HIDDEN');
+  await expect(page.locator('.twin-signal-key')).toContainText('Glucose overlay off');
   await page.getByRole('navigation', { name: 'Choose an organ or tissue' }).getByRole('button', { name: 'Pancreas' }).click();
   await expect(stage).toHaveAttribute('data-stage', 'detail');
   await page.getByRole('button', { name: 'Reset view', exact: true }).click();
@@ -32,5 +32,5 @@ test('natural anatomy can be inspected independently of the glucose overlay', as
   await page.setViewportSize({ width: 400, height: 860 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await overlay.check();
-  await expect(page.locator('.twin-signal-key')).toContainText('RECORDED GLUCOSE OVERLAY');
+  await expect(page.locator('.twin-signal-key')).toContainText('mg/dL · selected glucose');
 });

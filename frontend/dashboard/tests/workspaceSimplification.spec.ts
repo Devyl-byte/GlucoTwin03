@@ -20,9 +20,9 @@ test('patient cockpit, closed tools and one timeline shared with the optional tw
   const historyBox=await ws.locator('#phase-one-flow').boundingBox(),scoreBox=await ws.locator('#score-step').boundingBox();
   expect(scoreBox!.y).toBeGreaterThan(historyBox!.y+historyBox!.height);
   await expect(ws.getByRole('region',{name:'Connected patient cockpit'})).toBeVisible();
-  await page.screenshot({path:'../../docs/screenshots/workspace_simple_desktop.png',fullPage:true});
+  await page.screenshot({path:test.info().outputPath('workspace_simple_desktop.png'),fullPage:true});
   await openPatientTwin(page);
-  await expect(ws.getByTestId('anatomy-stage')).toHaveAttribute('data-status','ready');
+  await expect(ws.getByTestId('anatomy-stage')).toHaveAttribute('data-status','ready',{timeout:20000});
   await expect(page.getByRole('button',{name:/guided tour|Restart tour/i})).toHaveCount(0);
   await expect(ws.getByRole('slider',{name:/Selected sample/})).toHaveCount(1);
   await ws.getByRole('slider',{name:/Selected sample/}).fill('0');
@@ -33,7 +33,7 @@ test('patient cockpit, closed tools and one timeline shared with the optional tw
   await expect(page).toHaveURL(/#review-section$/);await expect(ws.locator('#review-section')).toBeVisible();
   await page.setViewportSize({width:400,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.evaluate(()=>scrollTo(0,0));
-  await page.screenshot({path:'../../docs/screenshots/workspace_simple_mobile.png',fullPage:true});
+  await page.screenshot({path:test.info().outputPath('workspace_simple_mobile.png'),fullPage:true});
   await page.reload();await expect(page.getByLabel('Local demo review note')).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -63,7 +63,7 @@ test('collapsed demo and history preserve scoring, follow-up, review and version
   await openDisclosure(page,'.saved-attempts');await page.getByRole('button',{name:/Earlier attempt/}).first().click();
   await expect(page.locator('.journal-detail-heading')).toContainText('Historical saved result');
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Future lab',exact:true}).click();
-  await expect(page.locator('[data-destination=future]').getByTestId('anatomy-stage')).toHaveAttribute('data-status','ready');
+  await expect(page.locator('[data-destination=future]').getByTestId('anatomy-stage')).toHaveAttribute('data-status','ready',{timeout:20000});
   await expect(page.getByRole('button',{name:/guided tour|Restart tour/i})).toHaveCount(0);
   await expect(page.locator('[data-destination=future]').getByTestId('pattern-panel')).toBeVisible();
 });

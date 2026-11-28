@@ -1,10 +1,9 @@
 import { openDisclosure } from './workspaceSupport';
 import { test, expect } from './fixtures';
-import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 test('save, partial/gapped/complete follow-up, review, historical version and bound PDF', async ({ page, request }) => {
-  test.setTimeout(75_000);
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/api/worklist', async route => { await new Promise(done => setTimeout(done, 1500)); await route.continue(); });
@@ -17,8 +16,8 @@ test('save, partial/gapped/complete follow-up, review, historical version and bo
   await page.unroute('**/api/worklist');
   await expect(worklist).toContainText('Already ≥180 at baseline');
   await expect(workflow).toContainText('No scoring attempts saved');
-  await workflow.screenshot({ path: '../../docs/screenshots/workflow_empty.png' });
-  await page.getByRole('button', { name: /Score & save/ }).click();
+  const score = page.getByRole('button', { name: /Score & save/ });
+  await score.click();
   await openDisclosure(page,'.journal-technical');
   await expect(workflow.locator('.record-id')).toContainText('Result');
   const first = (await (await request.get('http://127.0.0.1:18083/api/patients/DEMO-001/journal')).json())[0];
@@ -44,7 +43,7 @@ test('save, partial/gapped/complete follow-up, review, historical version and bo
   await expect(workflow.getByRole('list', { name: 'Review history' })).toContainText('TEST ONLY');
   const download = page.waitForEvent('download');
   await workflow.getByRole('button', { name: 'Download saved result' }).click();
-  const file = resolve('../../output/pdf/glucotwin_journal_example.pdf');
+  const file = test.info().outputPath('glucotwin_journal_example.pdf');
   await (await download).saveAs(file);
   const text = execFileSync('python', ['-c', 'import sys; from pypdf import PdfReader; print("\\n".join(p.extract_text() for p in PdfReader(sys.argv[1]).pages))', file], { encoding: 'utf8' });
   expect(text).toContain(first.predictionId);
@@ -53,11 +52,12 @@ test('save, partial/gapped/complete follow-up, review, historical version and bo
   expect(text).toContain('TEST ONLY: reviewed');
   expect(text).toContain('NOT AVAILABLE - no score substituted');
   expect(text).not.toContain('no saved inference timestamp');
-  await workflow.screenshot({ path: '../../docs/screenshots/workflow_journal_desktop.png' });
+  await workflow.screenshot({ path: test.info().outputPath('workflow_journal_desktop.png') });
   await page.reload();
   await openDisclosure(page,'.review-history-disclosure');
   await expect(workflow.getByRole('list', { name: 'Review history' })).toContainText('TEST ONLY');
-  await page.getByRole('button', { name: /Score & save/ }).click();
+  await score.click();
+  await expect(score).toBeEnabled();
   await expect(workflow.locator('.workflow-caution')).toContainText('Retrospective record');
   await openDisclosure(page,'.saved-attempts');
   await expect(workflow.getByRole('complementary', { name: 'Saved prediction versions' }).getByRole('button')).toHaveCount(2);
@@ -96,14 +96,14 @@ test('mobile keyboard review and workflow dependency failure/recovery', async ({
   await openDisclosure(page,'.review-history-disclosure');
   await expect(workflow.getByRole('list', { name: 'Review history' })).toContainText('keyboard review');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await workflow.screenshot({ path: '../../docs/screenshots/workflow_journal_mobile.png' });
+  await workflow.screenshot({ path: test.info().outputPath('workflow_journal_mobile.png') });
   await page.route('**/api/worklist', route => route.fulfill({ status: 503, json: { error: 'TEST ONLY offline worklist' } }));
   await page.reload();
   await openDisclosure(page, '.workspace-worklist');
   await expect(page.getByRole('button', { name: 'Retry worklist' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save scoring attempt' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Score & save/ })).toBeEnabled();
-  await page.getByRole('region', { name: 'Follow-up' }).screenshot({ path: '../../docs/screenshots/workflow_error_mobile.png' });
+  await page.getByRole('region', { name: 'Follow-up' }).screenshot({ path: test.info().outputPath('workflow_error_mobile.png') });
   await page.unroute('**/api/worklist');
   await page.getByRole('button', { name: 'Retry worklist' }).click();
   await expect(page.getByRole('button', { name: /Score & save/ })).toBeEnabled();

@@ -1,6 +1,8 @@
 name: Assembled synthetic demo
 on:
   workflow_dispatch:
+  push:
+    branches: ['codex/public-synthetic-demo']
   pull_request:
     paths:
       - 'backend/**'
@@ -9,6 +11,8 @@ on:
       - 'frontend/dashboard/Dockerfile'
       - 'frontend/dashboard/nginx.conf'
       - 'compose.yaml'
+      - 'compose.public-demo.yaml'
+      - 'tools/verify_public_demo.py'
       - 'tools/verify_mvp_acceptance.py'
       - '.github/workflows/assembled-demo.yml'
 permissions:
@@ -57,3 +61,20 @@ jobs:
       - name: Stop this job's stack
         if: always()
         run: docker compose down
+
+  public-synthetic-sessions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: glucotwin-public-proof
+      GLUCOTWIN_PUBLIC_ORIGIN: http://127.0.0.1:3000
+      GLUCOTWIN_SECURE_COOKIE: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the public synthetic staging stack
+        run: docker compose -f compose.yaml -f compose.public-demo.yaml up --build --wait --wait-timeout 240
+      - name: Verify two visitors through the dashboard proxy
+        run: python3 tools/verify_public_demo.py
+      - name: Stop the public staging stack
+        if: always()
+        run: docker compose -f compose.yaml -f compose.public-demo.yaml down

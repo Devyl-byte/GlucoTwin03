@@ -51,6 +51,10 @@ The compiled dashboard completed the local rehearsal on 22 November 2026. DEMO-0
 
 [Docker Compose](compose.yaml) is included for assembly. An earlier revision passed isolated Docker acceptance. A clean container rebuild for this revision, a physical phone check and public hosting remain open. [Earlier acceptance evidence](docs/MVP_ACCEPTANCE.md) · [Stabilization notes](docs/STABILIZATION_STATUS.md)
 
+## Public synthetic staging
+
+Use the [public staging guide](docs/PUBLIC_SYNTHETIC_DEMO.md) for browser-session isolation and the two-visitor verification. The staging profile starts with the bundled fictional cases and resets session data on a backend restart.
+
 ## Data, credits and license
 
 The demo patients, meals and live glucose replay are synthetic. The fitted classifier used meal windows derived from ShanghaiT2DM. Participant-level research data stays outside the demo repository. [Data sources and attribution](docs/DATA_LICENSE_AND_ATTRIBUTION.md) · [Training pipeline](docs/SHANGHAI_T2DM_PIPELINE.md)

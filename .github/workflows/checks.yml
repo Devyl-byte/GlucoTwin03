@@ -44,6 +44,7 @@ jobs:
       - run: npx playwright test --reporter=line,html
         env:
           GLUCOTWIN_SOFTWARE_WEBGL: '1'
+          GLUCOTWIN_BROWSER_TEST_BUILD: '1'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -89,7 +89,7 @@ test('400px touch layout and organ selection', async ({ page }) => {
   await page.getByRole('navigation', { name: 'Choose an organ or tissue' }).getByRole('button', { name: 'Liver' }).click();
   await expect(page.locator('.twin-organ-detail h3')).toHaveText('Liver');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.locator('.anatomy').screenshot({ path: '../../docs/screenshots/anatomy_mobile.png' });
+  await page.locator('.anatomy').screenshot({ path: test.info().outputPath('anatomy_mobile.png') });
 });
 
 test('WebGL failure keeps the organ guide and patient context available', async ({ page }) => {
