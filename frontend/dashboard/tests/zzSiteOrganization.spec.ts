@@ -20,7 +20,7 @@ test('destinations, deep links, history, mobile and future isolation', async ({ 
   await expect(workspace.locator('.chart-panel')).toHaveCount(0);
   await workspace.getByRole('link',{name:'Glucose history',exact:true}).click();
   await expect(workspace.locator('.readiness-gate')).toBeVisible();
-  const positions = await workspace.evaluate(root=>['patient-record','meal-context','phase-one-flow','score-step','workflow-section'].map(id=>(root.querySelector(`#${id}`) as HTMLElement).getBoundingClientRect().top));
+  const positions = await workspace.evaluate(root=>['patient-record','phase-one-flow','score-step','workflow-section','meal-context'].map(id=>(root.querySelector(`#${id}`) as HTMLElement).getBoundingClientRect().top));
   expect(positions).toEqual([...positions].sort((a,b)=>a-b));
   await nav.getByRole('link',{name:'Evidence',exact:true}).click();
   await expect(page.getByRole('heading',{level:1})).toHaveText('What the prototype demonstrates');

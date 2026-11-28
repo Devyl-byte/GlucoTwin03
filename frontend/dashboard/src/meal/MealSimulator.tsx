@@ -24,6 +24,7 @@ export default function MealSimulator({data,api,ready,active}:{data:DashboardDat
   const [records,setRecords]=useState<Simulation[]>([]);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[historyError,setHistoryError]=useState('');
   const [showTwin,setShowTwin]=useState(false);
+  const [showOverlay, setShowOverlay] = useState(true);
   const pending=useRef<AbortController|null>(null);
   const mounted=useRef(true);
   const endpoint=`${api}/patients/${data.patient.patientId}/meal-simulations`;
@@ -86,7 +87,7 @@ export default function MealSimulator({data,api,ready,active}:{data:DashboardDat
         </>:<><p className="eyebrow">MEAL SIMULATION</p><h3>A different meal. The same patient context.</h3><p>Enter your meal, check the groups and portion, then run the fitted model.</p><ol><li>Patient record and glucose history stay fixed.</li><li>Your meal supplies the meal features.</li><li>The model returns a score and contributing factors.</li></ol><p>No future glucose curve is generated. This is a research what-if, not a dietary recommendation.</p></>}
       </div>
     </div>
-    {active&&showTwin&&score!==null&&<BodyTwinPanel patientId={data.patient.patientId} glucose={baseline} modelScore={score} signal={signal} instanceKey="meal-simulator" displayMode="meal_score"/>}
+    {active&&showTwin&&score!==null&&<BodyTwinPanel patientId={data.patient.patientId} glucose={baseline} modelScore={score} signal={signal} instanceKey="meal-simulator" displayMode="meal_score" showOverlay={showOverlay} onOverlayChange={setShowOverlay}/>}
     <details className="meal-simulation-history"><summary>Saved meal simulations ({records.length}{records.length===20?'+':''})</summary><p>Latest 20 what-if attempts for {data.patient.patientId}. These do not replace the recorded meal, follow-up or saved clinical research journal.</p>{historyError&&<p role="status">{historyError}</p>}<button type="button" className="button button-secondary" disabled={busy} onClick={()=>void loadRecords()}>Reload saved simulations</button>{records.length?<ul>{records.map(row=><li key={row.simulationId}><button type="button" disabled={busy} onClick={()=>openRecord(row)}><span>{row.meal.description}<small>{row.meal.portionGrams} g · {new Date(row.createdAt).toLocaleString()}</small></span><strong>{row.prediction.status==='available'&&row.prediction.model_score!==null?row.prediction.model_score.toFixed(3):'Unavailable'}</strong></button></li>)}</ul>:<p>No saved custom meals yet.</p>}</details>
     <details className="original-recorded-meal"><summary>Original recorded meal</summary><p>{data.currentMeal.description}</p><p>The recorded-meal score and follow-up below continue to use this original meal. Custom simulations are saved separately.</p><button type="button" disabled={busy} className="button button-secondary" onClick={()=>{setInput(initial());setResult(null);setShowTwin(false);}}>Use original meal in form</button></details>
   </section>;

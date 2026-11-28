@@ -34,6 +34,7 @@ export default function TwinExperience({ data, api, fixedPhase, active = true, w
   const [playing, setPlaying] = useState(false);
   const [animateSignal, setAnimateSignal] = useState(false);
   const [twinOpen,setTwinOpen] = useState(false);
+  const [showOverlay, setShowOverlay] = useState(true);
   useEffect(() => { if (!active) { setPlaying(false); setAnimateSignal(false); } }, [active]);
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -164,7 +165,7 @@ export default function TwinExperience({ data, api, fixedPhase, active = true, w
     }}>
       <summary aria-label={twinOpen ? 'Close 3D patient twin' : 'Open 3D patient twin'}><span>View patient twin</span><span aria-hidden="true">{twinOpen ? 'Close 3D' : 'Explore in 3D'}</span></summary>
       {twinOpen && active && <>
-        <BodyTwinPanel patientId={data.patient.patientId} glucose={baseline} modelScore={score} medications={data.patient.medications} signal={signal} phase="recorded" compact={cockpit} />
+        <BodyTwinPanel patientId={data.patient.patientId} glucose={baseline} modelScore={score} medications={data.patient.medications} signal={signal} phase="recorded" compact={cockpit} showOverlay={showOverlay} onOverlayChange={setShowOverlay} />
         <button className="button button-secondary cockpit-motion-control" aria-pressed={animateSignal} disabled={reduced || signal.glucose === null || playing} onClick={() => setAnimateSignal(value => !value)}>{animateSignal ? 'Pause overlay motion' : 'Animate glucose overlay'}</button>
       </>}
     </details>;
@@ -200,7 +201,7 @@ export default function TwinExperience({ data, api, fixedPhase, active = true, w
     </>}
     <div className="experience-source" role="status"><strong>{phase === 'recorded' ? 'PHASE 1 · SYNTHETIC RECORDINGS' : instanceScope ? 'SIMULATED GLUCOSE SCENARIOS' : 'PHASE 2 · SIMULATED FUTURE VISION'}</strong><span>{phase === 'recorded' ? 'Explore received synthetic glucose samples. The meal-time score remains fixed to its saved inputs.' : 'Simulated data — not a model prediction. Saved model scores and patient readings stay separate.'}</span></div>
     {phase === 'vision' && <><div className="scenario-selection"><label htmlFor={`twin-scenario-${controlScope}`}>Fictional glucose story<select id={`twin-scenario-${controlScope}`} value={scenario} onChange={event=>chooseScenario(event.target.value as ScenarioId)}>{Object.entries(SCENARIOS).map(([key, value]) => <option key={key} value={key}>{value.title}</option>)}</select></label><p>{SCENARIOS[scenario].description} Starts at the selected patient’s recorded baseline; subsequent values are invented.</p></div><div className="lab-shortcuts"><button className="button button-secondary" onClick={()=>chooseScenario('countdown',true)}>Open falling trend demo</button>{!instanceScope && <><button className="button button-secondary" onClick={()=>chooseScenario('artifact',true)}>Show unusual reading demo</button><a href="#validation-roadmap">Validation roadmap</a></>}</div></>}
-    <BodyTwinPanel patientId={data.patient.patientId} glucose={baseline} modelScore={score} medications={data.patient.medications} signal={signal} phase={phase} instanceKey={instanceScope} playbackControls={<div className="viewer-playback">
+    <BodyTwinPanel patientId={data.patient.patientId} glucose={baseline} modelScore={score} medications={data.patient.medications} signal={signal} phase={phase} instanceKey={instanceScope} showOverlay={showOverlay} onOverlayChange={setShowOverlay} playbackControls={<div className="viewer-playback">
       <div><strong>{phase === 'vision' ? 'FICTIONAL SCENARIO' : 'PATIENT REPLAY'}</strong><span>{point ? `${point.minutes > 0 ? '+' : ''}${point.minutes} min · ${point.glucose.toFixed(0)} mg/dL` : 'No sample'}</span></div>
       <label htmlFor={`viewer-time-${instanceScope || phase}`}>3D sample<input id={`viewer-time-${instanceScope || phase}`} type="range" min={0} max={Math.max(0, points.length - 1)} step={1} value={Math.max(0, index)} disabled={!points.length} aria-valuetext={`${point?.minutes ?? 'No'} minutes from meal`} onChange={event => scrub(Number(event.target.value))} /></label>
       <div className="viewer-playback-buttons"><button className="twin-button twin-primary" disabled={reduced || points.length < 2 || sourceUnavailable} onClick={play}>{playing ? 'Pause replay' : 'Play replay'}</button><button className="twin-button" disabled={!points.length || index <= 0} onClick={() => scrub(index - 1)}>Previous sample</button><button className="twin-button" disabled={!points.length || index >= points.length - 1} onClick={() => scrub(index + 1)}>Next sample</button></div>

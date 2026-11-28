@@ -16,6 +16,8 @@ type Props = {
   instanceKey?: string;
   compact?: boolean;
   displayMode?: 'glucose'|'meal_score';
+  showOverlay: boolean;
+  onOverlayChange: (visible: boolean) => void;
   children?: React.ReactNode;
   playbackControls?: React.ReactNode;
 };
@@ -29,7 +31,7 @@ const TOUR: { id: ViewId; title: string; explanation: string }[] = [
   { id: 'fat', title: 'Connect the background context', explanation: `${ORGANS.fat.description} GlucoTwin scores one defined glucose event over the next 120 minutes. It does not simulate these organs.` },
 ];
 
-export default function BodyTwinPanel({ patientId, glucose, modelScore, medications = [], signal, phase = 'recorded', instanceKey, compact = false, displayMode='glucose', children, playbackControls }: Props) {
+export default function BodyTwinPanel({ patientId, glucose, modelScore, medications = [], signal, phase = 'recorded', instanceKey, compact = false, displayMode='glucose', showOverlay, onOverlayChange, children, playbackControls }: Props) {
   const idPrefix = `anatomy-${instanceKey || phase}`;
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -40,7 +42,6 @@ export default function BodyTwinPanel({ patientId, glucose, modelScore, medicati
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
   const [opacity, setOpacity] = useState(20);
-  const [showOverlay, setShowOverlay] = useState(true);
   const [medicationContext,setMedicationContext]=useState(false);
   const contextRef=useRef({modelScore,medicationContext});
   contextRef.current={modelScore,medicationContext};
@@ -152,7 +153,7 @@ export default function BodyTwinPanel({ patientId, glucose, modelScore, medicati
         </div>
         <div className="twin-view-options"><p id={`${idPrefix}-instructions`}>{compact ? 'Drag to rotate. Use the buttons to zoom and return to the full body.' : 'Drag to rotate. Click the body, then scroll or pinch to move closer. Zooming in reveals the pancreas.'}</p><label htmlFor={`${idPrefix}-opacity`}>Body opacity <input id={`${idPrefix}-opacity`} type="range" min="5" max="45" step="5" value={opacity} disabled={status !== 'ready'} onChange={event => { const value = Number(event.target.value); setOpacity(value); engine.current?.transparency(value / 100); }} /><span>{opacity}%</span></label></div>
         <div className="twin-appearance">
-          <label className="twin-overlay-toggle"><input type="checkbox" checked={showOverlay} onChange={event => setShowOverlay(event.target.checked)} />Show glucose overlay</label>
+          <label className="twin-overlay-toggle"><input type="checkbox" checked={showOverlay} onChange={event => onOverlayChange(event.target.checked)} />Show glucose overlay</label>
           <p className="body-glow-status" role="status">{showOverlay ? signal?.bodyGlow?.label : 'Organ tint off · base tissue colors'}</p>
           <p className="body-glow-legend">{displayMode==='meal_score'?'Meal-score mode: red at/above the 0.50 research threshold, blue below it. Blue does not establish a safe meal. This mode does not use green or invent future glucose readings.':'Body glow: green for in-band and steady or improving, red for concerning samples, blue for neutral.'} Organ tissue colors stay natural.</p>
           {displayMode!=='meal_score'&&<p className="visual-signal-legend">Demo rules: red below 70 or at/above 180, falling at/below 100, or rising at/above 140. Trend rules start at ±0.5 mg/dL/min. Missing samples switch the glow off; these are not clinical classifications.</p>}
