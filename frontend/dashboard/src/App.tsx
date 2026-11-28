@@ -36,6 +36,14 @@ function scrollToDestination(destination: Destination, anchor: string) {
   document.querySelector<HTMLElement>(`[data-destination="${destination}"] h1`)?.focus({ preventScroll: true });
 }
 
+function scheduleDestinationScroll(destination: Destination, anchor: string) {
+  const previousFocus = document.activeElement;
+  const frame = requestAnimationFrame(() => {
+    if (document.activeElement === previousFocus) scrollToDestination(destination, anchor);
+  });
+  return () => cancelAnimationFrame(frame);
+}
+
 function App() {
   const site = useSiteLocation();
   const [futureVisited, setFutureVisited] = useState(site.destination === "future");
@@ -56,23 +64,22 @@ function App() {
   const publicSession = useRef(false);
   const sessionExpired = useRef(false);
   const restartingSession = useRef(false);
-  const workspaceReady = Boolean(!loading && data?.prediction);
   const workspaceHeading = useCallback((element: HTMLHeadingElement | null) => {
     if (!element || site.destination !== 'workspace') return;
     // The workspace heading commits after the deferred modules finish loading.
-    const frame = requestAnimationFrame(() => scrollToDestination('workspace', site.anchor));
-    return () => cancelAnimationFrame(frame);
+    return scheduleDestinationScroll('workspace', site.anchor);
   }, [site.destination, site.anchor]);
   function selectPatient(id: string) { const url = new URL(location.href); url.searchParams.set('patient',id); history.replaceState(null,'',url); if (id === activePatient.current) return; activePatient.current = id; setData(null); setReadiness(null); setLoading(true); setConnectionError(''); setActionError(''); setRefreshing(false); setNotice(''); setPatientId(id); }
 
   useEffect(() => { selectPatient(site.patient); }, [site.patient]);
   useEffect(() => {
     if (site.destination === 'future') setFutureVisited(true);
-    if (site.destination === 'workspace') setWorkspaceVisited(true);
-    if (site.destination === 'workspace' && workspaceReady) return;
-    const frame = requestAnimationFrame(() => scrollToDestination(site.destination, site.anchor));
-    return () => cancelAnimationFrame(frame);
-  }, [site.destination, site.anchor, loading, workspaceReady]);
+    if (site.destination === 'workspace') {
+      setWorkspaceVisited(true);
+      return;
+    }
+    return scheduleDestinationScroll(site.destination, site.anchor);
+  }, [site.destination, site.anchor]);
   useGSAP(() => {
     const media = gsap.matchMedia();
     media.add('(prefers-reduced-motion: no-preference)', () => {
@@ -178,7 +185,7 @@ function App() {
       <div data-destination="overview" hidden={site.destination !== 'overview'}>{site.destination === 'overview' && <LandingExperience />}<Overview /></div>
       <div data-destination="evidence" hidden={site.destination !== 'evidence'}><Evidence /></div>
       <div id="workspace" data-destination="workspace" hidden={site.destination !== 'workspace'}>
-        {!workspaceVisited ? null : loading ? <div className="destination-loading" role="status">Loading the synthetic patient…<div className="skeleton panel-skeleton" /></div> : !data || !prediction ? <section className="error-panel" role="alert"><h1 tabIndex={-1}>Patient data is unavailable</h1><p>{connectionError}</p><button className="button button-primary" onClick={() => void load(true)}>Retry connection</button></section> : <SectionLoadBoundary key={sessionRevision}><Suspense fallback={<p role="status">Preparing the patient workspace…</p>}>
+        {!workspaceVisited ? null : loading ? <div className="destination-loading" role="status">Loading the synthetic patient…<div className="skeleton panel-skeleton" /></div> : !data || !prediction ? <section className="error-panel" role="alert"><h1 ref={workspaceHeading} tabIndex={-1}>Patient data is unavailable</h1><p>{connectionError}</p><button className="button button-primary" onClick={() => void load(true)}>Retry connection</button></section> : <SectionLoadBoundary key={sessionRevision}><Suspense fallback={<p role="status">Preparing the patient workspace…</p>}>
       <section id="patient-record" className="page-heading">
         <div><h1 ref={workspaceHeading} tabIndex={-1}>Patient workspace</h1><p className="subheading">{patientId}</p></div>
         <div className="heading-actions"><div className="patient-switcher"><label htmlFor="patient-select">Synthetic scenario</label><select id="patient-select" value={patientId} onChange={(event) => selectPatient(event.target.value)}><option value="DEMO-001">Patient 001 · lower-score case</option><option value="DEMO-002">Patient 002 · high-score case</option></select></div></div>

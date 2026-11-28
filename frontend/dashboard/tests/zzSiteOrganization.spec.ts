@@ -68,11 +68,23 @@ test('score failure, review draft retention and connection recovery across navig
 });
 
 test('overview and evidence work without the API, with keyboard navigation',async({page})=>{
-  await page.route('**/api/**',r=>r.fulfill({status:503,json:{}}));
-  await page.goto('/');
-  await expect(page.getByRole('heading',{level:1})).toContainText('See the person.');
+  let releasePatientResponse!: () => void;
+  const blockedPatientResponse = new Promise<void>(resolve => { releasePatientResponse = resolve; });
+  await page.route('**/api/**', async route => {
+    await blockedPatientResponse;
+    await route.fulfill({status:503,json:{}});
+  });
   const evidence=page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Evidence',exact:true});
-  await evidence.focus(); await page.keyboard.press('Enter');
+  try {
+    await page.goto('/');
+    await expect(page.getByRole('heading',{level:1})).toContainText('See the person.');
+    await evidence.focus();
+  } finally {
+    releasePatientResponse();
+  }
+  await expect(page.locator('.connection-dot')).toContainText('API disconnected');
+  await expect(evidence).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('heading',{level:1})).toHaveText('What the prototype demonstrates');
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Patient workspace'}).click();
   await expect(page.getByRole('heading',{level:1})).toHaveText('Patient data is unavailable');
