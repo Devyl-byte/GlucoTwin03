@@ -19,4 +19,18 @@ For HTTPS hosting, omit the local cookie override and use the exact HTTPS origin
 
 The ordinary native run and Compose configuration continue to support the local published fixtures and durable H2 journal. See the [connected local demo](CONNECTED_LOCAL_DEMO.md) for that path. Public mode uses authored fixtures and limits arbitrary sensor ingestion.
 
-This staging profile is for synthetic data. Future release checks include the browser and container CI runs, HTTPS deployment and a physical-phone check. The fitted score's evidence and intended use remain documented in the [model card](MODEL_CARD.md) and [clinical scope](CLINICAL_SCOPE.md).
+## Run on Vercel
+
+The repository root contains `Dockerfile.vercel`. Deploy the release branch from the GitHub fork with the project root set to the repository root. The image builds the dashboard and serves it with the existing Spring API and fitted Python model. Only the dashboard and Spring HTTP port are public.
+
+Connect a dedicated PostgreSQL database and provide its `DATABASE_URL`. If the provider supplies an unpooled connection as `DATABASE_URL_UNPOOLED`, the startup script uses it for schema migrations. Vercel supplies the production hostname when its system variables are enabled. Set `GLUCOTWIN_PUBLIC_ORIGIN` to the full HTTPS origin when using a different canonical domain.
+
+Vercel instances share the database for synthetic visitor sessions. A visitor can reload or reach a new instance without losing their session. An inactive session expires after 30 minutes, and the next admission removes its stored records. The active-visitor and write limits apply across instances.
+
+Run the smoke test against the production hostname after deployment. It checks real inference and isolation between separate browser sessions.
+
+```powershell
+python tools/verify_public_demo.py --origin https://your-project.vercel.app
+```
+
+The fitted score's evidence and intended use are documented in the [model card](MODEL_CARD.md) and [clinical scope](CLINICAL_SCOPE.md).

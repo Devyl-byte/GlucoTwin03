@@ -2,6 +2,8 @@ package com.glucotwin.api;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** Immutable inference attempt, including failures. Reviews are separate append-only rows. */
 @Entity
@@ -16,8 +18,8 @@ public class JournalEntry {
     @Column(nullable = false) String inputHash;
     @Column(nullable = false) boolean prospective;
     @Column(nullable = false) long observationCutoffId;
-    @Lob @Column(nullable = false, updatable = false) String snapshotJson;
-    @Lob @Column(nullable = false, updatable = false) String predictionJson;
+    @JdbcTypeCode(SqlTypes.LONG32VARCHAR) @Column(nullable = false, updatable = false) String snapshotJson;
+    @JdbcTypeCode(SqlTypes.LONG32VARCHAR) @Column(nullable = false, updatable = false) String predictionJson;
     protected JournalEntry() {}
     public Long getSequence() { return sequence; }
 }

@@ -1,6 +1,7 @@
 package com.glucotwin.api;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSessionBindingEvent;
 import jakarta.servlet.http.HttpSessionBindingListener;
 import java.util.UUID;
@@ -8,6 +9,7 @@ import java.util.concurrent.Semaphore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -26,11 +28,12 @@ public class DemoSession {
     private final Semaphore visitors;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
+    private final SharedDemoSessions shared;
 
     public DemoSession(@Value("${glucotwin.public-demo.enabled:false}") boolean enabled,
                        @Value("${glucotwin.public-demo.max-visitors:64}") int maxVisitors,
                        @Value("${glucotwin.public-demo.writes-per-visitor:100}") int writeBudget,
-                       JdbcTemplate jdbc, TransactionTemplate transactions) {
+                       JdbcTemplate jdbc, TransactionTemplate transactions, ObjectProvider<SharedDemoSessions> shared) {
         if (maxVisitors < 1 || writeBudget < 1) {
             throw new IllegalArgumentException("Public demo limits must be positive");
         }
@@ -39,13 +42,18 @@ public class DemoSession {
         this.visitors = new Semaphore(maxVisitors);
         this.jdbc = jdbc;
         this.transactions = transactions;
+        this.shared = shared.getIfAvailable();
     }
 
     public boolean enabled() { return enabled; }
 
     // Only a successful lookup of a known case can begin a visitor workspace.
-    public void open(HttpServletRequest request) {
+    public void open(HttpServletRequest request, HttpServletResponse response) {
         if (!enabled) return;
+        if (shared != null) {
+            shared.open(request, response);
+            return;
+        }
         if ("existing".equals(request.getHeader("X-GlucoTwin-Demo-Session"))) {
             requireVisitor(request);
             return;
@@ -67,16 +75,17 @@ public class DemoSession {
     }
 
     public String storageKey(String value) {
-        return enabled ? current().prefix + value : value;
+        return enabled ? currentPrefix() + value : value;
     }
 
     public String localValue(String key) {
         if (!enabled) return key;
-        String prefix = current().prefix;
+        String prefix = currentPrefix();
         return key.startsWith(prefix) ? key.substring(prefix.length()) : null;
     }
 
     Runnable reserveWrite(HttpServletRequest request) {
+        if (shared != null) return shared.reserveWrite(request);
         var visitor = requireVisitor(request);
         if (!visitor.action.tryAcquire()) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Finish the current demo action first.");
@@ -90,9 +99,9 @@ public class DemoSession {
         return visitor.action::release;
     }
 
-    private Visitor current() {
+    private String currentPrefix() {
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes request) {
-            return requireVisitor(request.getRequest());
+            return shared != null ? shared.require(request.getRequest()).prefix() : requireVisitor(request.getRequest()).prefix;
         }
         throw new IllegalStateException("Public demo storage requires a visitor request");
     }
@@ -103,6 +112,16 @@ public class DemoSession {
         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Open Patient workspace to start a demo session.");
     }
 
+    static void purgeRecords(JdbcTemplate jdbc, String prefix) {
+        String scope = prefix + "%";
+        jdbc.update("delete from journal_reviews where prediction_id in "
+            + "(select prediction_id from prediction_journal where patient_id like ?)", scope);
+        jdbc.update("delete from prediction_journal where patient_id like ?", scope);
+        jdbc.update("delete from cgm_readings where patient_id like ?", scope);
+        jdbc.update("delete from meal_simulations where patient_id like ?", scope);
+        jdbc.update("delete from twin_entries where patient_id like ?", scope);
+    }
+
     private class Visitor implements HttpSessionBindingListener {
         private final String prefix = UUID.randomUUID() + ":";
         private int remainingWrites = writeBudget;
@@ -111,15 +130,7 @@ public class DemoSession {
         @Override
         public void valueUnbound(HttpSessionBindingEvent event) {
             try {
-                transactions.executeWithoutResult(status -> {
-                    String scope = prefix + "%";
-                    jdbc.update("delete from journal_reviews where prediction_id in "
-                        + "(select prediction_id from prediction_journal where patient_id like ?)", scope);
-                    jdbc.update("delete from prediction_journal where patient_id like ?", scope);
-                    jdbc.update("delete from cgm_readings where patient_id like ?", scope);
-                    jdbc.update("delete from meal_simulations where patient_id like ?", scope);
-                    jdbc.update("delete from twin_entries where patient_id like ?", scope);
-                });
+                transactions.executeWithoutResult(status -> purgeRecords(jdbc, prefix));
             } catch (RuntimeException failure) {
                 LOG.warn("Could not remove an expired synthetic demo workspace", failure);
             } finally {

@@ -1,6 +1,7 @@
 package com.glucotwin.api;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,9 +38,9 @@ public class PatientController {
     public List<PatientSummary> patients() { return demo.patients(); }
 
     @GetMapping("/patients/{id}")
-    public PatientView patient(@PathVariable String id, HttpServletRequest request) {
+    public PatientView patient(@PathVariable String id, HttpServletRequest request, HttpServletResponse response) {
         requireKnown(id);
-        sessions.open(request);
+        sessions.open(request, response);
         List<CgmReadingView> history = journal.history(id).stream()
             .map(r -> new CgmReadingView(cgm.eventId(r), r.getObservedAt(), r.getGlucoseMgDl(), r.getSource())).toList();
         JournalView saved = journal.latest(id);

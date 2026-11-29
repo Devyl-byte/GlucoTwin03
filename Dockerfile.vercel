@@ -1,0 +1,29 @@
+FROM node:24-bookworm-slim AS dashboard
+WORKDIR /dashboard
+COPY frontend/dashboard/package.json frontend/dashboard/package-lock.json ./
+RUN npm ci
+COPY frontend/dashboard/ ./
+RUN npm run build
+
+FROM maven:3.9.11-eclipse-temurin-21 AS backend
+WORKDIR /backend
+COPY backend/fusion-api/pom.xml ./
+COPY backend/fusion-api/src ./src
+COPY --from=dashboard /dashboard/dist/ ./src/main/resources/static/
+RUN mvn -B -DskipTests package
+
+FROM eclipse-temurin:21-jre AS jre
+
+FROM python:3.13-slim-bookworm
+WORKDIR /app
+ENV JAVA_HOME=/opt/java/openjdk
+ENV PATH="/opt/java/openjdk/bin:${PATH}"
+ENV PYTHONUNBUFFERED=1
+COPY --from=jre /opt/java/openjdk /opt/java/openjdk
+COPY ml-service/requirements.txt /app/model-requirements.txt
+RUN pip install --no-cache-dir -r /app/model-requirements.txt
+COPY ml-service/app /app/model/app
+COPY --from=backend /backend/target/fusion-api-0.1.0.jar /app/fusion-api.jar
+COPY tools/start_vercel_demo.py /app/start_vercel_demo.py
+EXPOSE 80
+CMD ["python", "/app/start_vercel_demo.py"]
