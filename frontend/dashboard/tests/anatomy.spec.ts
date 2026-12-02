@@ -117,3 +117,29 @@ test('WebGL failure keeps the organ guide and patient context available', async 
   await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-status', 'ready', {timeout:15000});
   await expect(page.getByTestId('anatomy-stage')).toHaveAttribute('data-view', 'pancreas');
 });
+
+test('open an organ directly from the workspace and inspect it on a phone', async ({page}) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({width:375, height:812});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/#workspace');
+  await page.getByRole('link', {name:'Open 3D anatomy'}).click();
+  const stage = page.getByTestId('anatomy-stage');
+  await expect(stage).toHaveAttribute('data-status','ready',{timeout:20000});
+  const organs = page.getByLabel('Viewing structure');
+  const isolate = page.getByRole('button', {name:'Isolate structure'});
+  await expect(isolate).toBeDisabled();
+  await organs.selectOption('pancreas');
+  await isolate.click();
+  await expect(isolate).toHaveAttribute('aria-pressed','true');
+  await expect(stage.locator('.twin-view-label')).toHaveText(/Pancreas.*isolated/);
+  await expect(stage.locator('.twin-signal-key')).toHaveCount(0);
+  await organs.selectOption('liver');
+  await expect(stage.locator('.twin-view-label')).toHaveText(/Liver.*isolated/);
+  await expect(page.getByLabel('Body opacity')).toBeDisabled();
+  await page.getByRole('button', {name:'Reset view'}).click();
+  await expect(organs).toHaveValue('body');
+  await expect(isolate).toHaveAttribute('aria-pressed','false');
+  await expect(stage.locator('.twin-signal-key')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

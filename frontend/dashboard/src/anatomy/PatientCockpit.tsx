@@ -7,6 +7,7 @@ import type { TwinPoint, TwinSignal } from './twinSignals';
 type Props = {
   data: DashboardData;
   point?: TwinPoint;
+  history: TwinPoint[];
   unavailable: boolean;
   delta: number | null;
   onBaseline: () => void;
@@ -24,8 +25,30 @@ function timestamp(value?: string | null) {
   return Number.isFinite(time) ? new Date(time).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : 'Not recorded';
 }
 
+function ObservationStrip({ samples }: { samples: TwinPoint[] }) {
+  if (samples.length < 2) return null;
+  const first = samples[0];
+  const last = samples[samples.length - 1];
+  const duration = last.minutes - first.minutes;
+  if (duration <= 0) return null;
+  const values = samples.map(sample => sample.glucose);
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const marks = samples.map(sample => ({
+    x: 5 + 206 * (sample.minutes - first.minutes) / duration,
+    y: high === low ? 21 : 36 - 30 * (sample.glucose - low) / (high - low),
+  }));
+  return <figure className="observation-strip">
+    <svg viewBox="0 0 216 42" role="img" aria-label={`Glucose from ${first.glucose} to ${last.glucose} mg/dL over ${duration} minutes. Observed range ${low} to ${high} mg/dL.`}>
+      <polyline points={marks.map(mark => `${mark.x},${mark.y}`).join(' ')} fill="none" stroke="currentColor" strokeWidth="2" />
+      {marks.map((mark, index) => <circle key={samples[index].observedAt} cx={mark.x} cy={mark.y} r={index === marks.length - 1 ? 4 : 2.5} fill="currentColor" />)}
+    </svg>
+    <figcaption>Last {samples.length} readings · {duration} min</figcaption>
+  </figure>;
+}
+
 /** A selected observation is independent of the frozen meal score and outcome. */
-export default function PatientCockpit({ data, point, unavailable, delta, onBaseline, onFollowup, hasBaseline, hasFollowup, signal, twinOpen, anatomy, timeline }: Props) {
+export default function PatientCockpit({ data, point, history, unavailable, delta, onBaseline, onFollowup, hasBaseline, hasFollowup, signal, twinOpen, anatomy, timeline }: Props) {
   const [organ, setOrgan] = useState<OrganId>('pancreas');
   const journal = data.journal;
   const result = journal?.predictionId ? journal.prediction : data.prediction;
@@ -49,14 +72,15 @@ export default function PatientCockpit({ data, point, unavailable, delta, onBase
             <strong data-testid="twin-glucose">{selected ? selected.glucose.toFixed(0) : '—'} <small>mg/dL</small></strong>
             <time dateTime={selected?.observedAt}>{selected ? timestamp(selected.observedAt) : 'Waiting for a connected glucose stream'}</time>
           </div>
+          {selected && <ObservationStrip samples={history} />}
           <div><span>From meal</span><strong>{selected ? `${selected.minutes > 0 ? '+' : ''}${selected.minutes} min` : '—'}</strong></div>
           <div><span>Change from previous</span><strong>{!selected || delta === null ? '—' : `${delta > 0 ? '+' : ''}${Number(delta.toFixed(1))} mg/dL`}</strong></div>
         </div>
         <div className="cockpit-frozen" data-testid="cockpit-frozen-result">
           <p className="cockpit-label">{journal?.predictionId ? 'SAVED MEAL RESULT · FIXED' : 'MEAL RESULT · NO SAVED ATTEMPT'}</p>
           <strong>{score === null ? resultLabel : score.toFixed(3)}</strong>
-          <p>{score === null ? resultHelp : 'Uncalibrated research score on a 0–1 scale.'}</p>
-          <small>Next 120 minutes from the meal. Replaying observations does not recalculate this result.</small>
+          <p>{score === null ? resultHelp : 'Research score from 0 to 1. Higher values flag greater concern for the defined glucose event. The score is uncalibrated.'}</p>
+          <small>Next 120 minutes from the meal. The saved score stays fixed during replay.</small>
           {result.model_version && <p>Model: {result.model_version}</p>}
           {journal?.predictionId && <span className="cockpit-result-id">{journal.predictionId}</span>}
           {journal?.inputChanged && <p>Inputs changed since this saved result. Review before scoring again.</p>}

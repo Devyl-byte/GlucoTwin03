@@ -279,3 +279,53 @@
 @media (pointer: coarse) {
   .anatomy-compact .twin-stage canvas { touch-action: pan-y !important; }
 }
+
+.motion-dashboard [data-destination=workspace] .workspace-case-heading {
+  padding: clamp(18px, 3vw, 36px);
+  margin: 10px 0 14px;
+  gap: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at top right, var(--studio-glow), transparent 68%), var(--card);
+}
+.workspace-case-heading .case-atlas-link {
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 9px 16px; margin-top: 10px;
+  border-radius: var(--radius); background: var(--primary); color: var(--primary-foreground);
+  font-weight: 650; text-decoration: none;
+}
+.case-atlas-link:hover { background: var(--primary-hover); }
+.patient-cockpit .cockpit-current strong { font-variant-numeric: tabular-nums; }
+.patient-cockpit .observation-strip {
+  grid-column: 1/-1; margin: 0; padding: 8px 12px;
+  border-radius: 9px; background: var(--secondary); color: var(--chart-recorded);
+}
+.observation-strip svg { display: block; width: 100%; height: 42px; }
+.observation-strip figcaption { margin-top: 4px; font-size: .8rem; color: var(--muted-foreground); }
+.patient-cockpit .cockpit-label { font-size: .77rem; }
+.cockpit-frozen { border-left: 3px solid var(--primary); border-top: 0; padding: 10px 14px; background: var(--accent); border-radius: 0 8px 8px 0; }
+.motion-dashboard .anatomy .tissue-inspection {
+  display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px;
+  background: var(--secondary); color: var(--foreground); padding: 12px; border-radius: 12px 12px 0 0;
+}
+.tissue-inspection label { display: grid; gap: 4px; font-size: .82rem; font-weight: 600; }
+.tissue-inspection select, .tissue-inspection .twin-button {
+  min-height: 44px; font: inherit; font-size: .9rem; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground);
+}
+.tissue-inspection button[aria-pressed=true] { color: var(--primary-foreground); background: var(--primary); }
+.tissue-inspection button:disabled { opacity: .6; }
+.twin-stage[data-isolated=true] .twin-hotspot, .twin-stage[data-isolated=true] .twin-scale,
+.twin-stage[data-isolated=true] .twin-orientation { display: none; }
+.motion-dashboard .twin-stage[data-isolated=true] {
+  background: radial-gradient(ellipse at center, var(--secondary), var(--background) 75%);
+}
+.motion-dashboard :is(.case-atlas-link, .tissue-inspection select, .tissue-inspection button, .twin-stage canvas):focus-visible {
+  outline: 3px solid var(--ring); outline-offset: -3px;
+}
+@media (max-width: 600px) {
+  .workspace-case-heading .heading-actions, .workspace-case-heading .patient-switcher { width: 100%; }
+  .motion-dashboard [data-destination=workspace] .workspace-nav.workflow-path { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .motion-dashboard [data-destination=workspace] .workspace-nav.workflow-path a { display: inline-flex; min-height: 44px; }
+  .cockpit-heading p, .anatomy-compact .twin-organ-detail > p:not(.twin-detail-kicker) { font-size: .9rem; }
+}

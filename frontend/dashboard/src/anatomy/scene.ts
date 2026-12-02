@@ -18,6 +18,7 @@ export type AnatomyScene = {
   focus: (id: ViewId, instant?: boolean) => void;
   zoom: (direction: "in" | "out", instant?: boolean) => void;
   rotate: (direction: number) => void;
+  isolate: (enabled: boolean, id: OrganId, instant?: boolean) => void;
   transparency: (value: number) => void;
   setSignal: (signal: TwinSignal) => void;
   setOverlayVisible: (visible: boolean) => void;
@@ -59,6 +60,8 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
   const rim = new THREE.DirectionalLight(0xffffff, 1.3);
   rim.position.set(-4, 2, -4); scene.add(rim);
 
+  // Layer 1 contains only the selected tissue during isolated inspection.
+  scene.traverse(node => { if (node instanceof THREE.Light) node.layers.enable(1); });
   const body = new THREE.Group();
   scene.add(body);
   // A neutral translucent locator, not a representation of this patient's skin tone.
@@ -171,6 +174,13 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
   let renderFrame = 0;
   let lastDraw = 0;
   let active: ViewId = 'body';
+  let isolated = false;
+  const tissueBounds = new Map<OrganId, THREE.Sphere>();
+  for (const [id, meshes] of organMeshes) {
+    const bounds = new THREE.Box3();
+    for (const mesh of meshes) bounds.expandByObject(mesh, true);
+    if (!bounds.isEmpty()) tissueBounds.set(id, bounds.getBoundingSphere(new THREE.Sphere()));
+  }
   let shellOpacity = .20;
   let cameraTween: gsap.core.Tween | null = null;
   let signalFrame = 0;
@@ -276,9 +286,23 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
 
   function focus(id: ViewId, instant = false) {
     active = id;
+    if (id === 'body') isolated = false;
+    camera.layers.set(isolated ? 1 : 0);
+    for (const [organ, meshes] of organMeshes) {
+      for (const mesh of meshes) {
+        if (isolated && organ === id) mesh.layers.enable(1);
+        else mesh.layers.disable(1);
+      }
+    }
     automaticAbdomen = id === 'body';
     const target = id === 'body' ? new THREE.Vector3(0, BODY_CENTER*3.1-2.73, 0) : new THREE.Vector3(...centers[id]);
-    const distance = id === 'body' ? overviewDistance() : ORGANS[id].distance;
+    const bounds = isolated && id !== 'body' ? tissueBounds.get(id) : undefined;
+    if (bounds) target.copy(bounds.center);
+    const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+    const limitingAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
+    const distance = bounds ? Math.max(.35, 1.2 * bounds.radius / Math.sin(limitingAngle))
+      : id === 'body' ? overviewDistance() : ORGANS[id].distance;
+    controls.minDistance = isolated ? .25 : 1.85;
     animateTo(target.clone().add(new THREE.Vector3(.08, .10, distance)), target, instant);
   }
 
@@ -289,6 +313,7 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
       active = 'pancreas'; automaticAbdomen = false; callbacks.onPick('pancreas');
     }
     const target = active === 'body' ? new THREE.Vector3(0, BODY_CENTER*3.1-2.73, 0) : new THREE.Vector3(...centers[active]);
+    if (isolated) target.copy(controls.target);
     const directionVector = camera.position.clone().sub(controls.target).normalize();
     animateTo(target.clone().addScaledVector(directionVector, next), target, instant);
   }
@@ -306,6 +331,7 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
     if (Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 6) return;
     const rect = canvas.getBoundingClientRect();
     raycaster.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
+    raycaster.layers.mask = camera.layers.mask;
     const hit = raycaster.intersectObjects(pickables, false).find(result => result.object.userData.organ);
     if (hit) { const id = hit.object.userData.organ as OrganId; callbacks.onPick(id); focus(id); }
   }
@@ -350,7 +376,8 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
     if (!width || !height) return;
     camera.aspect = width / height;
     camera.updateProjectionMatrix(); renderer.setSize(width, height, false);
-    if(active==='body')focus('body',true);else render();
+    if (active === 'body' || isolated) focus(active, true);
+    else render();
   }
   const observer = new ResizeObserver(resize);
   observer.observe(host);
@@ -366,6 +393,7 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
 
   return {
     focus, zoom, rotate,
+    isolate(enabled, id, instant) { isolated = enabled; focus(id, instant); },
     setContext(score,medication) {
       const valid=score!==null&&Number.isFinite(score)&&score>=0&&score<=1;
       scoreRing.visible=valid;

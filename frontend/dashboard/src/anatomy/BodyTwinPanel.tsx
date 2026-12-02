@@ -38,6 +38,7 @@ export default function BodyTwinPanel({ patientId, glucose, modelScore, medicati
   const engine = useRef<AnatomyScene | null>(null);
   const markerRefs = useRef<Partial<Record<OrganId, HTMLButtonElement | null>>>({});
   const [selected, setSelected] = useState<ViewId>('body');
+  const [isolated, setIsolated] = useState(false);
   const [stage, setStage] = useState<'body' | 'abdomen' | 'detail'>('body');
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -64,12 +65,13 @@ export default function BodyTwinPanel({ patientId, glucose, modelScore, medicati
   useEffect(() => {
     let cancelled = false;
     setStatus('loading');
+    setIsolated(false);
     // Slow or stalled GPU initialization must leave the text controls usable.
     const loadingDeadline = window.setTimeout(() => { if (!cancelled) setStatus('error'); }, 20000);
     import('./scene').then(async ({ createAnatomyScene }) => {
       if (cancelled || !host.current || !canvas.current) return;
       const created = await createAnatomyScene(host.current, canvas.current, {
-        onPick: id => { setSelected(id); setTourIndex(null); setTourNotice(''); },
+        onPick: id => { setSelected(id); if (id === 'body') setIsolated(false); setTourIndex(null); setTourNotice(''); },
         onStage: setStage,
         onFailure: () => setStatus('error'),
         onMarkers: markers => markers.forEach(marker => {
@@ -98,6 +100,7 @@ export default function BodyTwinPanel({ patientId, glucose, modelScore, medicati
     setTourIndex(null);
     setTourNotice('');
     setSelected(id);
+    if (id === 'body') setIsolated(false);
     if (status === 'ready') engine.current?.focus(id, instant);
   }
 
@@ -105,6 +108,7 @@ export default function BodyTwinPanel({ patientId, glucose, modelScore, medicati
     setTourIndex(index);
     setTourNotice('');
     setSelected(TOUR[index].id);
+    if (TOUR[index].id === 'body') setIsolated(false);
     if (status === 'ready') engine.current?.focus(TOUR[index].id, instant);
   }
 
@@ -128,11 +132,24 @@ export default function BodyTwinPanel({ patientId, glucose, modelScore, medicati
     </div>}
     <div className="anatomy-layout">
       <div className="twin-viewer">
-        <div className="twin-stage" ref={host} data-testid="anatomy-stage" data-view={selected} data-stage={stage} data-status={status} data-glucose={signal?.glucose ?? 'none'} data-signal-color={signal?.color} data-body-tone={showOverlay ? signal?.bodyGlow?.tone || 'unavailable' : 'off'} data-body-glow={showOverlay ? signal?.bodyGlow?.color : '#000000'} data-playing={signal?.playing ? 'true' : 'false'} data-score-context={modelScore ?? 'unavailable'} data-medication-context={medicationContext&&recordedMedications.length>0?'shown':'hidden'}>
+        <div className="tissue-inspection">
+          <label htmlFor={`${idPrefix}-structure`}>Viewing structure
+            <select id={`${idPrefix}-structure`} value={selected} onChange={event => choose(event.target.value as ViewId, true)}>
+              <option value="body">Body overview</option>
+              {ORGAN_IDS.map(id => <option key={id} value={id}>{ORGANS[id].name}</option>)}
+            </select>
+          </label>
+          <button type="button" className="twin-button" aria-pressed={isolated} disabled={status !== 'ready' || !organ} onClick={event => {
+            if (selected === 'body') return;
+            engine.current?.isolate(!isolated, selected, keyboardAction(event));
+            setIsolated(!isolated);
+          }}>Isolate structure</button>
+        </div>
+        <div className="twin-stage" ref={host} data-testid="anatomy-stage" data-view={selected} data-isolated={isolated} data-stage={stage} data-status={status} data-glucose={signal?.glucose ?? 'none'} data-signal-color={signal?.color} data-body-tone={showOverlay ? signal?.bodyGlow?.tone || 'unavailable' : 'off'} data-body-glow={showOverlay ? signal?.bodyGlow?.color : '#000000'} data-playing={signal?.playing ? 'true' : 'false'} data-score-context={modelScore ?? 'unavailable'} data-medication-context={medicationContext&&recordedMedications.length>0?'shown':'hidden'}>
           <canvas key={attempt} ref={canvas} tabIndex={status === 'ready' ? 0 : -1} aria-label="Interactive neck-to-knees anatomy. Drag to rotate. Click or focus the view, then scroll to zoom toward the pancreas. Plus and minus zoom, arrow keys rotate, R resets." aria-describedby={`${idPrefix}-instructions`} />
-          <div className="twin-view-label" aria-hidden="true">{selected === 'body' ? 'Body overview' : ORGANS[selected].name}</div>
+          <div className="twin-view-label" aria-hidden="true">{selected === 'body' ? 'Body overview' : ORGANS[selected].name}{isolated && ' · isolated'}</div>
           <div className="twin-orientation" aria-hidden="true">ANTERIOR VIEW AT RESET<br/>SCHEMATIC / NOT TO SCALE</div>
-          {status === 'ready' && <div className="twin-signal-key">
+          {status === 'ready' && !isolated && <div className="twin-signal-key">
             {compact ? <>
               <strong>{showOverlay && signal?.glucose != null ? `${signal.glucose.toFixed(0)} mg/dL · selected glucose` : showOverlay ? 'Glucose overlay unavailable' : 'Glucose overlay off'}</strong>
               <span>The glow follows the timeline.</span>
@@ -151,13 +168,13 @@ export default function BodyTwinPanel({ patientId, glucose, modelScore, medicati
           <button className="twin-button" disabled={status !== 'ready'} onClick={() => engine.current?.rotate(1)}>Rotate right</button>
           <button className="twin-button twin-reset" onClick={event => choose('body', keyboardAction(event))}>Reset view</button>
         </div>
-        <div className="twin-view-options"><p id={`${idPrefix}-instructions`}>{compact ? 'Drag to rotate. Use the buttons to zoom and return to the full body.' : 'Drag to rotate. Click the body, then scroll or pinch to move closer. Zooming in reveals the pancreas.'}</p><label htmlFor={`${idPrefix}-opacity`}>Body opacity <input id={`${idPrefix}-opacity`} type="range" min="5" max="45" step="5" value={opacity} disabled={status !== 'ready'} onChange={event => { const value = Number(event.target.value); setOpacity(value); engine.current?.transparency(value / 100); }} /><span>{opacity}%</span></label></div>
+        <div className="twin-view-options"><p id={`${idPrefix}-instructions`}>{compact ? 'Drag to rotate. Use the buttons to zoom and return to the full body.' : 'Drag to rotate. Click the body, then scroll or pinch to move closer. Zooming in reveals the pancreas.'}</p><label htmlFor={`${idPrefix}-opacity`}>Body opacity <input id={`${idPrefix}-opacity`} type="range" min="5" max="45" step="5" value={opacity} disabled={status !== 'ready' || isolated} onChange={event => { const value = Number(event.target.value); setOpacity(value); engine.current?.transparency(value / 100); }} /><span>{opacity}%</span></label></div>
         <div className="twin-appearance">
-          <label className="twin-overlay-toggle"><input type="checkbox" checked={showOverlay} onChange={event => onOverlayChange(event.target.checked)} />Show glucose overlay</label>
+          <label className="twin-overlay-toggle"><input type="checkbox" disabled={isolated} checked={showOverlay} onChange={event => onOverlayChange(event.target.checked)} />Show glucose overlay</label>
           <p className="body-glow-status" role="status">{showOverlay ? signal?.bodyGlow?.label : 'Organ tint off · base tissue colors'}</p>
           <p className="body-glow-legend">{displayMode==='meal_score'?'Meal-score mode: red at/above the 0.50 research threshold, blue below it. Blue does not establish a safe meal. This mode does not use green or invent future glucose readings.':'Body glow: green for in-band and steady or improving, red for concerning samples, blue for neutral.'} Organ tissue colors stay natural.</p>
           {displayMode!=='meal_score'&&<p className="visual-signal-legend">Demo rules: red below 70 or at/above 180, falling at/below 100, or rising at/above 140. Trend rules start at ±0.5 mg/dL/min. Missing samples switch the glow off; these are not clinical classifications.</p>}
-          <label className="twin-overlay-toggle"><input type="checkbox" checked={medicationContext} disabled={!recordedMedications.length} onChange={event=>setMedicationContext(event.target.checked)} />Highlight medication context</label>
+          <label className="twin-overlay-toggle"><input type="checkbox" checked={medicationContext} disabled={isolated || !recordedMedications.length} onChange={event=>setMedicationContext(event.target.checked)} />Highlight medication context</label>
           <p>{recordedMedications.length?recordedMedications.join(', '):'No medication names recorded.'} The blue outline marks recorded context only. It does not simulate medication action, timing or dose.</p>
           <details><summary>About tissue colors and references</summary><p>Colors approximate natural tissue appearance. Lighting, blood supply and specimen preparation change what tissue looks like. The translucent body is a viewing aid, not a skin-tone estimate. Faded organs show context when another organ is selected.</p><ul>{ORGAN_IDS.map(id => <li key={id}><strong>{ORGANS[id].name}:</strong> {ORGANS[id].appearance} <a href={ORGANS[id].appearanceSource} target="_blank" rel="noreferrer">Reference for {ORGANS[id].name.toLowerCase()}</a></li>)}</ul><p>These colors and shapes are illustrative, not patient measurements or a validated anatomical atlas.</p></details>
         </div>

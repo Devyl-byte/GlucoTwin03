@@ -186,8 +186,13 @@ function App() {
       <div data-destination="evidence" hidden={site.destination !== 'evidence'}><Evidence /></div>
       <div id="workspace" data-destination="workspace" hidden={site.destination !== 'workspace'}>
         {!workspaceVisited ? null : loading ? <div className="destination-loading" role="status">Loading the synthetic patient…<div className="skeleton panel-skeleton" /></div> : !data || !prediction ? <section className="error-panel" role="alert"><h1 ref={workspaceHeading} tabIndex={-1}>Patient data is unavailable</h1><p>{connectionError}</p><button className="button button-primary" onClick={() => void load(true)}>Retry connection</button></section> : <SectionLoadBoundary key={sessionRevision}><Suspense fallback={<p role="status">Preparing the patient workspace…</p>}>
-      <section id="patient-record" className="page-heading">
-        <div><h1 ref={workspaceHeading} tabIndex={-1}>Patient workspace</h1><p className="subheading">{patientId}</p></div>
+      <section id="patient-record" className="page-heading workspace-case-heading">
+        <div><h1 ref={workspaceHeading} tabIndex={-1}>Patient workspace</h1><p className="subheading">{patientId} · Synthetic meal study</p>
+          <a className="case-atlas-link" href="#patient-twin" onClick={() => {
+            const viewer = document.querySelector<HTMLDetailsElement>('#patient-twin');
+            if (viewer) viewer.open = true;
+          }}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>Open 3D anatomy</a>
+        </div>
         <div className="heading-actions"><div className="patient-switcher"><label htmlFor="patient-select">Synthetic scenario</label><select id="patient-select" value={patientId} onChange={(event) => selectPatient(event.target.value)}><option value="DEMO-001">Patient 001 · lower-score case</option><option value="DEMO-002">Patient 002 · high-score case</option></select></div></div>
       </section>
 

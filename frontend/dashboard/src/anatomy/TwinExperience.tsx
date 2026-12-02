@@ -173,6 +173,7 @@ export default function TwinExperience({ data, api, fixedPhase, active = true, w
       {cockpit ? <PatientCockpit
         data={data}
         point={point}
+        history={points.slice(Math.max(0, index - 5), index + 1)}
         unavailable={sourceUnavailable}
         delta={delta}
         hasBaseline={!sourceUnavailable && points.some(sample => sample.minutes === 0)}
