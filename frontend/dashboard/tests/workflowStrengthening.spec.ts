@@ -66,8 +66,10 @@ test('phase 1 navigation, mobile layout, reduced motion and independent overlay 
   await page.setViewportSize({ width: 400, height: 860 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.getByRole('button', { name: 'Animate glucose overlay', exact: true })).toBeDisabled();
-  await page.getByRole('navigation', { name: 'Dashboard sections' }).getByRole('link', { name: 'Glucose history' }).focus();
-  await page.keyboard.press('Enter');
+  const picker = page.getByRole('combobox', { name: 'Jump to section' });
+  await picker.focus();
+  await picker.press('g'); // Native select type-ahead chooses Glucose history.
+  await expect(page.locator('#phase-one-flow h2').first()).toBeFocused();
   await expect(page).toHaveURL(/#phase-one-flow$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator('.phase-one-flow').screenshot({ path: test.info().outputPath('phase1_flow_mobile.png') });
