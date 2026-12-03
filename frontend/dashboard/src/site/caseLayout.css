@@ -1,0 +1,144 @@
+/* Case overview and responsive navigation share their structure across themes. */
+.motion-dashboard [data-destination=workspace] .workspace-case-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(218px, .8fr) minmax(160px, .58fr);
+  grid-template-areas: "main baseline atlas" "main switcher atlas";
+  align-items: center;
+  gap: 16px clamp(14px, 2vw, 32px);
+  padding: clamp(22px, 3vw, 38px);
+}
+.case-header-main { grid-area: main; min-width: 0; }
+.case-identity { color: var(--muted-foreground); font-size: .95rem; margin: 6px 0 18px; }
+.case-identity span { margin-inline: 3px; }
+.case-meal { display: grid; gap: 3px; }
+.case-meal > span, .case-baseline > span:first-child, .case-switcher label {
+  font-size: .85rem; line-height: 1.45; font-weight: 600;
+}
+.case-meal > span { color: var(--muted-foreground); }
+.case-meal strong { font-size: clamp(1.02rem, 1.6vw, 1.35rem); line-height: 1.4; text-wrap: balance; overflow-wrap: anywhere; }
+.case-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 18px; }
+.case-next, .workspace-case-heading .case-atlas-link {
+  display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px;
+  padding: 8px 15px; margin: 0; border-radius: 9px; font-size: .92rem; line-height: 1.4;
+  font-weight: 650; text-decoration: none;
+}
+.case-next { color: var(--primary-foreground); background: var(--primary); border: 1px solid var(--primary); }
+.case-next:hover { background: var(--primary-hover); }
+.workspace-case-heading .case-atlas-link { color: var(--primary); background: var(--card); border: 1px solid var(--border); }
+.workspace-case-heading .case-atlas-link:hover { background: var(--accent); border-color: var(--primary); }
+.case-baseline {
+  grid-area: baseline; align-self: stretch; display: grid; align-content: center;
+  padding: 13px 20px; border-radius: 12px; background: var(--secondary); color: var(--foreground);
+}
+.case-baseline strong { font-size: clamp(2rem, 3.4vw, 3.2rem); line-height: 1.12; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.case-baseline small { font-size: 1rem; font-weight: 500; letter-spacing: 0; }
+.case-baseline time, .case-baseline > span:last-child { font-size: .83rem; }
+.case-switcher { grid-area: switcher; min-width: 0; width: 100%; }
+.case-switcher select { width: 100%; max-width: 100%; min-height: 44px; }
+.workspace-nav .case-jump { display: none; }
+.workspace-nav a[aria-current=location] { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
+
+:root[data-theme=light] .motion-dashboard .brand-mark {
+  background: var(--primary); color: white; border-color: var(--primary);
+}
+:root[data-theme=light] .motion-dashboard .site-nav a[aria-current=page] {
+  border-radius: 7px; background: var(--accent); color: var(--primary);
+  box-shadow: inset 0 -2px var(--primary);
+}
+:root[data-theme=light] .motion-dashboard .safety-banner {
+  color: var(--muted-foreground); font-size: .79rem; line-height: 1.5;
+}
+:root[data-theme=light] .motion-dashboard .safety-banner strong { color: var(--foreground); font-size: inherit; }
+:root[data-theme=light] .motion-dashboard [data-destination=workspace] .workspace-case-heading {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: 0 4px 16px -8px var(--shadow-color);
+}
+:root[data-theme=light] .motion-dashboard .case-baseline {
+  background: #10484b; color: #fff; border-inline-start: 5px solid #6ac4ae;
+}
+:root[data-theme=light] .case-baseline :is(time, small) { color: #d3eeea; }
+:root[data-theme=light] .motion-dashboard .workspace-nav.workflow-path {
+  border: 0; background: transparent; justify-content: flex-start; gap: 12px 24px;
+}
+:root[data-theme=light] .motion-dashboard .workspace-nav.workflow-path a {
+  font-size: .88rem; padding-inline: 2px; color: var(--primary);
+}
+:root[data-theme=light] .patient-cockpit { border-radius: 16px; }
+:root[data-theme=light] .cockpit-heading { background: var(--card); }
+:root[data-theme=light] .cockpit-person { background: var(--card); }
+:root[data-theme=light] .cockpit-observation { background: #f4f9f7; }
+:root[data-theme=light] .patient-cockpit .cockpit-current strong {
+  display: block; font-size: clamp(2.4rem, 3.2vw, 3.3rem); color: var(--foreground);
+}
+:root[data-theme=light] .cockpit-heading p, :root[data-theme=light] .cockpit-organ-note p,
+:root[data-theme=light] .cockpit-diagram-key { color: var(--muted-foreground); font-size: .94rem; }
+:root[data-theme=light] .cockpit-body-shell { fill: #deebe6; stroke: #568279; }
+:root[data-theme=light] .cockpit-body-grid { stroke: #a7c2bb; }
+:root[data-theme=light] .cockpit-diagram { background: radial-gradient(ellipse at 50% 42%, #fff, #e4efea); }
+:root[data-theme=light] .motion-dashboard .twin-stage[data-status=ready],
+:root[data-theme=light] .landing-experience .landing-stage {
+  background: radial-gradient(ellipse at 50% 42%, #345055, #192e36 80%);
+}
+:root[data-theme=light] .motion-dashboard .twin-stage[data-status=ready] .twin-view-label,
+:root[data-theme=light] .motion-dashboard .twin-stage[data-status=ready] .twin-signal-key {
+  background: var(--card); color: var(--foreground); border-radius: 7px;
+}
+:root[data-theme=light] .motion-dashboard .twin-signal-key strong { color: var(--primary) !important; }
+:root[data-theme=light] .landing-experience .landing-stage-caption,
+:root[data-theme=light] .twin-stage .twin-orientation,
+:root[data-theme=light] .twin-stage .twin-scale { color: #eef8f6; }
+:root[data-theme=light] .landing-experience .landing-introduction { background: var(--card); }
+:root[data-theme=light] .landing-experience .landing-capabilities { border-block-color: var(--border); }
+:root[data-theme=light] .motion-dashboard .evidence-metrics {
+  background: var(--accent); border: 1px solid var(--border); border-radius: 12px;
+}
+:root[data-theme=light] .motion-dashboard .evidence-metrics strong { color: var(--primary); }
+:root[data-theme=light] .evidence-table-wrap tbody tr:nth-child(even) { background: var(--muted); }
+
+@media (max-width: 660px) {
+  .motion-dashboard [data-destination=workspace] .workspace-case-heading {
+    grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-areas: none;
+    gap: 12px; padding: 18px;
+  }
+  .case-header-main { display: contents; }
+  .case-header-main h1 { grid-row: 1; }
+  .case-identity { grid-row: 2; margin: -8px 0 0; }
+  .case-meal { grid-row: 3; }
+  .case-baseline { grid-area: auto; grid-row: 4; grid-template-columns: 1fr auto; align-items: center; padding: 12px 14px; }
+  .case-baseline strong { grid-column: 2; grid-row: 1 / 3; white-space: nowrap; }
+  .case-baseline time, .case-baseline > span:last-child { grid-column: 1; }
+  .case-actions { grid-row: 5; margin: 0; gap: 8px; }
+  .case-actions a { flex: 1 1 136px; padding-inline: 8px; font-size: .85rem; }
+  .case-switcher { grid-area: auto; grid-row: 6; }
+  .motion-dashboard [data-destination=workspace] .workspace-nav.workflow-path > a { display: none; }
+  .workspace-nav .case-jump { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; width: 100%; font-size: .88rem; color: var(--muted-foreground); }
+  .workspace-nav .case-jump select { min-height: 44px; flex: 1 1 140px; min-width: 0; }
+}
+
+/* The anatomical preview links directly to the model used in the viewer. */
+.workspace-case-heading > .case-atlas-link {
+  grid-area: atlas; display: flex; align-self: stretch; flex-flow: column; align-items: stretch;
+  justify-content: end; position: relative; isolation: isolate; overflow: hidden;
+  padding: 0; gap: 0; min-height: 170px; background: #102b34; border-color: #28494e; color: white;
+}
+.case-atlas-link img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+.case-atlas-link > span {
+  display: flex; justify-content: space-between; align-items: center; gap: 5px;
+  padding: 8px 12px; background: #102d35; color: white;
+}
+.case-atlas-link:hover > span { background: #16414b; }
+.case-atlas-link > span > span { margin: 0; }
+@media (min-width: 661px) and (max-width: 920px) {
+  .motion-dashboard [data-destination=workspace] .workspace-case-heading {
+    grid-template-columns: minmax(0,1fr) minmax(160px,.6fr);
+    grid-template-areas: "main atlas" "baseline switcher"; gap: 16px;
+  }
+}
+@media (max-width: 660px) {
+  .case-header-main h1, .case-identity, .case-meal, .case-baseline, .case-switcher { grid-column: 1/-1; }
+  .case-actions { grid-column: 1; }
+  .workspace-case-heading > .case-atlas-link { grid-area: 5 / 2; min-height: 44px; background: var(--card); border-color: var(--border); }
+  .case-atlas-link img { display: none; }
+  .case-atlas-link > span { flex: 1; justify-content: center; padding: 8px 6px; background: transparent; color: var(--primary); }
+  .case-atlas-link:hover > span { background: var(--accent); }
+}

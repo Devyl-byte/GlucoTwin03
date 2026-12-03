@@ -6,6 +6,7 @@ import { gsap, useGSAP, easeOut } from './motion/gsap';
 import type { DashboardData, Prediction, Readiness } from "./types";
 import PhaseOneFlow from "./workflow/PhaseOneFlow";
 import MotionDashboard from "./motion/MotionDashboard";
+import { recordedTimeline } from './anatomy/twinSignals';
 import LandingExperience from './landing/LandingExperience';
 import './site/integrated.css';
 import ThemeToggle from './site/ThemeToggle';
@@ -17,6 +18,14 @@ const WorkspaceScenarios = lazy(() => import('./anatomy/WorkspaceScenarios'));
 const MealSimulator = lazy(() => import('./meal/MealSimulator'));
 const ResearchWorkflow = lazy(() => import('./workflow/ResearchWorkflow'));
 const PatientWorklist = lazy(() => import('./workflow/PatientWorklist'));
+
+const workspaceSections = [
+  ['patient-record', 'Patient & meal'],
+  ['phase-one-flow', 'Glucose history'],
+  ['score-step', 'Score & factors'],
+  ['workflow-section', 'Follow-up'],
+  ['review-section', 'Review'],
+] as const;
 
 const API = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 const initialPatientId = new URLSearchParams(window.location.search).get("patient") === "DEMO-002" ? "DEMO-002" : "DEMO-001";
@@ -165,6 +174,8 @@ function App() {
   const prediction = data?.prediction;
   const score = prediction?.status === "available" && prediction.model_score !== null ? prediction.model_score : null;
 
+  const baseline = data && recordedTimeline(data.cgmHistory, data.currentMeal.baselineAt).points.find(point => point.minutes === 0);
+
   return (
     <MotionDashboard>
       <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.querySelector<HTMLElement>(`[data-destination="${site.destination}"] h1`)?.focus(); }}>Skip to content</a>
@@ -187,25 +198,52 @@ function App() {
       <div id="workspace" data-destination="workspace" hidden={site.destination !== 'workspace'}>
         {!workspaceVisited ? null : loading ? <div className="destination-loading" role="status">Loading the synthetic patient…<div className="skeleton panel-skeleton" /></div> : !data || !prediction ? <section className="error-panel" role="alert"><h1 ref={workspaceHeading} tabIndex={-1}>Patient data is unavailable</h1><p>{connectionError}</p><button className="button button-primary" onClick={() => void load(true)}>Retry connection</button></section> : <SectionLoadBoundary key={sessionRevision}><Suspense fallback={<p role="status">Preparing the patient workspace…</p>}>
       <section id="patient-record" className="page-heading workspace-case-heading">
-        <div><h1 ref={workspaceHeading} tabIndex={-1}>Patient workspace</h1><p className="subheading">{patientId} · Synthetic meal study</p>
-          <a className="case-atlas-link" href="#patient-twin" onClick={() => {
-            const viewer = document.querySelector<HTMLDetailsElement>('#patient-twin');
-            if (viewer) viewer.open = true;
-          }}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>Open 3D anatomy</a>
+        <div className="case-header-main">
+          <h1 ref={workspaceHeading} tabIndex={-1}>Patient workspace</h1>
+          <p className="case-identity">{patientId} <span aria-hidden="true">·</span> {data.patient.ageYears} years <span aria-hidden="true">·</span> {data.patient.sex}</p>
+          <div className="case-meal"><span>Recorded meal</span><strong>{data.currentMeal.description.replace(/(\d)\s+(g|mg|ml|kg)\b/gi, '$1\u00a0$2')}</strong></div>
+          <div className="case-actions">
+            <a className="case-next" href={data.journal?.predictionId ? '#review-section' : '#score-step'}>{data.journal?.predictionId ? 'Review saved result' : 'Open scoring'} <span aria-hidden="true">→</span></a>
+          </div>
         </div>
-        <div className="heading-actions"><div className="patient-switcher"><label htmlFor="patient-select">Synthetic scenario</label><select id="patient-select" value={patientId} onChange={(event) => selectPatient(event.target.value)}><option value="DEMO-001">Patient 001 · lower-score case</option><option value="DEMO-002">Patient 002 · high-score case</option></select></div></div>
+        <a className="case-atlas-link" href="#patient-twin" onClick={() => {
+          const viewer = document.querySelector<HTMLDetailsElement>('#patient-twin');
+          if (viewer) viewer.open = true;
+        }} aria-label="Open 3D anatomy">
+          <img src="/images/hero-anatomy.png" alt="" width="160" height="160" />
+          <span>3D anatomy <span aria-hidden="true">↗</span></span>
+        </a>
+        <div className="case-baseline">
+          <span>Glucose at the meal</span>
+          <strong>{baseline?.glucose ?? '—'} <small>mg/dL</small></strong>
+          {baseline ? <time dateTime={baseline.observedAt}>{new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'}).format(new Date(baseline.observedAt))} UTC</time> : <span>Reading unavailable</span>}
+        </div>
+        <div className="patient-switcher case-switcher"><label htmlFor="patient-select">Synthetic scenario</label><select id="patient-select" value={patientId} onChange={event => selectPatient(event.target.value)}><option value="DEMO-001">Patient 001 · lower-score case</option><option value="DEMO-002">Patient 002 · high-score case</option></select></div>
       </section>
 
-      <nav className="workspace-nav workflow-path" aria-label="Dashboard sections"><a href="#patient-record"><span aria-hidden="true">01</span>Patient &amp; meal</a><a href="#phase-one-flow"><span aria-hidden="true">02</span>Glucose history</a><a href="#score-step"><span aria-hidden="true">03</span>Score &amp; factors</a><a href="#workflow-section"><span aria-hidden="true">04</span>Follow-up</a><a href="#review-section"><span aria-hidden="true">05</span>Review</a></nav>
+      <nav className="workspace-nav workflow-path" aria-label="Dashboard sections">
+        {workspaceSections.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={site.anchor === id ? 'location' : undefined}>{label}</a>)}
+        <label className="case-jump">Jump to section<select value="" onChange={event => {
+          const id = event.target.value;
+          if (!id) return;
+          window.location.hash = id;
+          scrollToDestination('workspace', id);
+          const heading = document.getElementById(id)?.querySelector<HTMLElement>('h1,h2');
+          if (heading) {
+            heading.tabIndex = -1;
+            heading.focus({ preventScroll: true });
+          }
+        }}><option value="">Choose a section</option>{workspaceSections.map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+      </nav>
+      <section id="phase-one-flow" className="cockpit-history-panel" aria-label="Glucose history">
+        {workspaceVisited && <TwinExperience key={data.patient.patientId + (data.currentMeal.baselineAt || '')} data={data} api={`${API}/api`} fixedPhase="recorded" active={site.destination === 'workspace'} workspaceCompact cockpit />}
+        <PhaseOneFlow key={patientId} api={`${API}/api`} patientId={patientId} revision={`${data.journal?.predictionId || ''}-${data.journal?.outcome.receivedSamples || 0}-${data.journal?.reviewState || ''}`} connected={!connectionError} onReadiness={setReadiness} onScore={() => void scoreCurrentMeal()} scoring={refreshing} linkToScore compact simplified />
+      </section>
       <section className="workspace-mode" aria-label="Data source and service status"><strong>{prediction.reason === 'module_preview_no_model' || data.patient.displayName.startsWith('PREVIEW ONLY') ? 'PREVIEW · synthetic case · scoring unavailable' : data.publicDemoSession ? 'YOUR SYNTHETIC DEMO SESSION' : 'SYNTHETIC RESEARCH DEMO'}</strong><div className="workspace-services"><span>{connectionError ? 'Patient API disconnected' : 'Patient API connected'}</span><span>{connectionError || !readiness ? 'Model status unconfirmed' : readiness.model.status === 'ready' ? 'Model ready' : 'Model unavailable'}</span></div></section>
       <details className="workspace-disclosure workspace-worklist" open={worklistOpen} onToggle={event => setWorklistOpen(event.currentTarget.open)}>
         <summary>Browse synthetic patients</summary>
         {site.destination === 'workspace' && worklistOpen && <SectionLoadBoundary><Suspense fallback={<p role="status">Loading patient worklist…</p>}><PatientWorklist api={`${API}/api`} patientId={patientId} revision={newAttemptRevision} onSelect={selectPatient} /></Suspense></SectionLoadBoundary>}
       </details>
-      <section id="phase-one-flow" className="cockpit-history-panel" aria-label="Glucose history">
-        {workspaceVisited && <TwinExperience key={data.patient.patientId + (data.currentMeal.baselineAt || '')} data={data} api={`${API}/api`} fixedPhase="recorded" active={site.destination === 'workspace'} workspaceCompact cockpit />}
-        <PhaseOneFlow key={patientId} api={`${API}/api`} patientId={patientId} revision={`${data.journal?.predictionId || ''}-${data.journal?.outcome.receivedSamples || 0}-${data.journal?.reviewState || ''}`} connected={!connectionError} onReadiness={setReadiness} onScore={() => void scoreCurrentMeal()} scoring={refreshing} linkToScore compact simplified />
-      </section>
       <details className="panel context-panel"><summary>Full synthetic patient record</summary>
         <div className="panel-heading"><div><p className="eyebrow">STATIC SYNTHETIC RECORD</p><h2>Patient context</h2></div><span className="record-tag">Fictional demo profile</span></div>
         <div className="context-grid">

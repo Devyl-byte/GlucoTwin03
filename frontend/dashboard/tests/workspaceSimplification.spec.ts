@@ -9,7 +9,7 @@ test('patient cockpit, closed tools and one timeline shared with the optional tw
   await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/#workspace');
   const ws=page.locator('[data-destination=workspace]');
   await expect(ws.locator('.review-form')).toBeVisible({timeout:15000});
-  await expect(ws.getByRole('navigation',{name:'Dashboard sections'}).getByRole('link')).toHaveText(['01Patient & meal','02Glucose history','03Score & factors','04Follow-up','05Review']);
+  await expect(ws.getByRole('navigation',{name:'Dashboard sections'}).getByRole('link')).toHaveText(['Patient & meal','Glucose history','Score & factors','Follow-up','Review']);
   for(const selector of ['#patient-twin','.replay-forecast','.saved-attempts','.journal-technical','.demo-controls','.readiness-technical'])await expect(ws.locator(selector)).not.toHaveAttribute('open','');
   await expect(ws.getByTestId('anatomy-stage')).toHaveCount(0);
   await expect(ws.getByTestId('pattern-panel')).toHaveCount(0);
@@ -66,4 +66,19 @@ test('collapsed demo and history preserve scoring, follow-up, review and version
   await expect(page.locator('[data-destination=future]').getByTestId('anatomy-stage')).toHaveAttribute('data-status','ready',{timeout:20000});
   await expect(page.getByRole('button',{name:/guided tour|Restart tour/i})).toHaveCount(0);
   await expect(page.locator('[data-destination=future]').getByTestId('pattern-panel')).toBeVisible();
+});
+
+
+test('light-theme phone link shows the meal reading and jumps to scoring', async ({page}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/?theme=light&patient=DEMO-001#workspace');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('.case-baseline')).toContainText('142');
+  await expect(page.locator('.case-baseline')).toBeInViewport();
+  await page.getByLabel('Jump to section').selectOption('score-step');
+  await expect(page).toHaveURL(/#score-step$/);
+  await expect(page.getByRole('heading', {name:'Score and factors'})).toBeInViewport();
+  await page.getByRole('button', {name:'Switch to dark mode'}).click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
 });
