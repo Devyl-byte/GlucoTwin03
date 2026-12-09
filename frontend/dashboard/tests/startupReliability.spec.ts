@@ -8,7 +8,7 @@ test('overview defers workspace modules and polling until the workspace is opene
   page.on('request', request => requests.push(new URL(request.url()).pathname));
   // Keep graphics out of this network/loading regression.
   await page.route(landingModule, route => route.abort());
-  await page.goto('/');
+  await page.goto('/#overview');
   await expect(page.locator('.landing-fallback')).toBeVisible();
   expect(requests.some(url => /TwinExperience|MealSimulator|ResearchWorkflow/.test(url))).toBe(false);
   expect(requests.some(url => /\/readiness$|\/worklist$|\/meal-simulations$/.test(url))).toBe(false);
@@ -31,7 +31,7 @@ test('stalled overview import reaches a retryable fallback and preserves the pat
   const gate = new Promise<void>(resolve => { release = resolve; });
   await page.route(landingModule, async route => { await gate; await route.abort(); });
   try {
-    await page.goto('/');
+    await page.goto('/#overview');
     await expect(page.locator('.landing-loading')).toBeVisible();
     await expect(page.locator('.landing-fallback')).toBeVisible({ timeout: 25000 });
     await expect(page.getByRole('button', { name: 'Reload page', exact: true })).toBeVisible();
@@ -56,7 +56,7 @@ test('a failed workspace download preserves navigation and can recover after rel
 
 test('software-rendered overview idles and keeps organ navigation available', async ({ page }) => {
   test.setTimeout(60000);
-  await page.goto('/');
+  await page.goto('/#overview');
   const hero = page.getByTestId('landing-experience');
   await expect(hero).toHaveAttribute('data-scene-status', 'ready', { timeout: 20000 });
   test.skip(await hero.getAttribute('data-graphics-quality') !== 'reduced', 'Requires the software-WebGL test configuration');

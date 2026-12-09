@@ -23,8 +23,14 @@
  --site-accent:var(--primary); --site-ink:var(--foreground); --site-muted:var(--muted-foreground); --site-line:var(--border);
  color-scheme:dark;
 }
+:root[data-theme=dark] {
+ --background:#12212b; --foreground:#e8f1f4; --card:#192d37; --card-foreground:var(--foreground);
+ --secondary:#263e48; --muted:#213740; --muted-foreground:#b2c8d1; --border:#46616d;
+ --primary:#8bdacf; --primary-foreground:#0e302d; --primary-hover:#afeee4; --accent:#214249; --ring:#8ad9ef;
+ --chart-recorded:#82d7d3; --heading-gradient:linear-gradient(105deg,#d3eae9,#8bdacf);
+}
 :root[data-theme=light] {
- --background:#f2f6f5; --foreground:#172f36; --card:#fff; --secondary:#eaf1ef; --muted:#edf3f1; --muted-foreground:#47606a;
+ --background:#f1f5f7; --foreground:#172f3e; --card:#fff; --secondary:#eaf1ef; --muted:#edf3f1; --muted-foreground:#47606a;
  --primary:#075e63; --primary-foreground:#fff; --primary-hover:#06484d; --accent:#dcefea; --border:#c7d7d4; --ring:#176276;
  --destructive:#942f38; --warning:#72531a; --success:#216348;
  --destructive-surface:#fbeded; --warning-surface:#fff5dc; --success-surface:#e7f4ea;
@@ -83,7 +89,7 @@ html,body,body:has(.motion-dashboard),body:has(main.motion-dashboard) { backgrou
 .landing-experience { --bg-base:var(--background); --ink-primary:var(--foreground); --ink-secondary:var(--muted-foreground); --ink-muted:var(--muted-foreground); --ink-subtle:var(--muted-foreground); --accent-cyan:var(--primary); --accent-violet:var(--primary); --glass-bg:var(--card); --glass-bg-hover:var(--secondary); --glass-border:var(--border); --glass-border-subtle:var(--border); border-color:var(--border); }
 .landing-experience .landing-introduction { padding-top:64px; padding-bottom:56px; }
 .landing-experience .landing-introduction h1 { color:var(--foreground); font-weight:650; }
-.landing-experience .landing-introduction h1 em { font-style:normal; font-weight:650; background:var(--heading-gradient); background-clip:text; -webkit-text-fill-color:transparent; }
+.landing-experience .landing-introduction h1 em { font-style:normal; font-weight:650; color:var(--primary); }
 .landing-experience .landing-intro-copy > p,.landing-experience .landing-kicker { color:var(--muted-foreground); }
 .landing-experience .experience { background:transparent; }
 .landing-experience .landing-model-column { background:var(--background); border-color:var(--border); box-shadow:none; }

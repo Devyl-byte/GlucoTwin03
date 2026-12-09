@@ -18,6 +18,6 @@ export function applyTheme(theme: Theme) {
   root.dataset.palette = theme;
   root.style.colorScheme = scheme;
   try { localStorage.setItem(THEME_KEY, theme); } catch { /* Theme works without storage. */ }
-  const chrome = { dark: '#151718', light: '#f2f6f5', cobalt: '#f6f5ef' };
+  const chrome = { dark: '#12212b', light: '#f1f5f7', cobalt: '#f6f5ef' };
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chrome[theme]);
 }

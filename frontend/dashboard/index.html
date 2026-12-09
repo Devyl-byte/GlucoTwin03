@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/images/glucotwin-mark.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#151718" />
-    <style>html{background:var(--background,#151718)}html[data-theme=light]{background:var(--background,#f2f6f5)}html[data-palette=cobalt]{background:var(--background,#f6f5ef)}</style>
+    <meta name="theme-color" content="#12212b" />
+    <style>html{background:var(--background,#12212b)}html[data-theme=light]{background:var(--background,#f1f5f7)}html[data-palette=cobalt]{background:var(--background,#f6f5ef)}</style>
     <script>
-      const colors = {dark:'#151718',light:'#f2f6f5',cobalt:'#f6f5ef'};
+      const colors = {dark:'#12212b',light:'#f1f5f7',cobalt:'#f6f5ef'};
       let saved;
       try { saved = localStorage.getItem('glucotwin.theme'); } catch {}
       const requested = new URLSearchParams(location.search).get('theme');
-      const palette = [requested, saved].find(value => Object.hasOwn(colors, value)) || 'dark';
+      const palette = [requested, saved].find(value => Object.hasOwn(colors, value)) || 'light';
       const scheme = palette === 'dark' ? 'dark' : 'light';
       document.documentElement.dataset.theme = scheme;
       document.documentElement.dataset.palette = palette;

@@ -71,7 +71,8 @@ test('collapsed demo and history preserve scoring, follow-up, review and version
 
 test('light-theme phone link shows the meal reading and jumps to scoring', async ({page}) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/?theme=light&patient=DEMO-001#workspace');
+  await page.goto('/');
+  await expect(page.getByRole('heading', {name:'Patient 001', exact:true})).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('.case-baseline')).toContainText('142');
   await expect(page.locator('.case-baseline')).toBeInViewport();
@@ -81,4 +82,25 @@ test('light-theme phone link shows the meal reading and jumps to scoring', async
   await page.getByRole('combobox',{name:'Color theme'}).selectOption('dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+});
+
+
+test('patient chart leaves gaps and opens the record for the selected patient', async ({ page }) => {
+  await page.route('**/api/patients/DEMO-001', async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const mealTime = Date.parse(data.currentMeal.baselineAt);
+    data.cgmHistory = data.cgmHistory.filter((reading: {observedAt: string}) =>
+      Date.parse(reading.observedAt) !== mealTime - 60 * 60_000);
+    await route.fulfill({response, json: data});
+  });
+  await page.goto('/');
+  const chart = page.locator('.case-chart');
+  await expect(chart).toHaveAccessibleName(/8 recorded samples/);
+  await expect(chart.locator('path')).toHaveAttribute('d', /^M[^M]+M[^M]+$/);
+  await page.getByRole('link', {name:'Full patient record'}).click();
+  await expect(page.locator('#patient-context')).toHaveAttribute('open', '');
+  await expect(page.getByRole('heading', {name:'Patient context', exact:true})).toBeVisible();
+  await page.getByLabel('Synthetic scenario').selectOption('DEMO-002');
+  await expect(page.locator('.case-baseline')).toContainText('190');
 });

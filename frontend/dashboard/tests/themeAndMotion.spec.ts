@@ -1,14 +1,14 @@
 import { test, expect } from './fixtures';
 
-test('dark default, saved theme choice, all destinations and phone layouts', async ({page})=>{
+test('light default, saved theme choice, all destinations and phone layouts', async ({page})=>{
   test.setTimeout(120000);
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await page.goto('/#overview');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   const nav=page.getByRole('navigation',{name:'Main navigation'});
   for(const theme of ['dark','light']) {
-    if(theme==='light') await page.getByRole('combobox',{name:'Color theme'}).selectOption('light');
+    await page.getByRole('combobox',{name:'Color theme'}).selectOption(theme);
     await nav.getByRole('link',{name:'Overview',exact:true}).click();
     await expect(page.getByTestId('landing-experience')).toHaveAttribute('data-scene-status','ready',{timeout:20000});
     const contrasts=await page.evaluate(()=>{
@@ -48,7 +48,7 @@ test('dark default, saved theme choice, all destinations and phone layouts', asy
 test('rotation pauses for interaction, organ focus and reduced motion',async({page})=>{
   test.setTimeout(90000);
   await page.setViewportSize({width:1100,height:900});
-  await page.goto('/', {waitUntil:'domcontentloaded'});
+  await page.goto('/#overview', {waitUntil:'domcontentloaded'});
   const hero=page.getByTestId('landing-experience');
   await expect(hero).toHaveAttribute('data-scene-status','ready',{timeout:35000});
   if(await hero.getAttribute('data-graphics-quality')==='reduced') {

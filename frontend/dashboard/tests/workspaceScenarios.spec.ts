@@ -49,7 +49,7 @@ test('workspace scenarios drive twin and countdown without changing recorded inp
 });
 
 test('landing body aura responds while natural organs and neck-to-knees framing stay fixed',async({page})=>{
-  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
+  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/#overview');
   const hero=page.getByTestId('landing-experience');await expect(hero).toHaveAttribute('data-scene-status','ready',{timeout:20000});
   await expect(hero).toHaveAttribute('data-body-tone','steady');
   await expect(hero).toHaveAttribute('data-organ-palette','natural');await expect(hero).toHaveAttribute('data-body-framing','neck-to-knees');

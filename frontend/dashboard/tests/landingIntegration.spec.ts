@@ -7,7 +7,7 @@ test('organ list, node zoom, contextual information and isolated samples', async
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => { if (request.method() === 'POST') writes.push(request.url()); });
   await page.emulateMedia({ reducedMotion:'reduce' });
-  await page.goto('/');
+  await page.goto('/#overview');
   const hero = page.getByTestId('landing-experience');
   await expect(hero).toHaveAttribute('data-scene-status','ready',{timeout:20000});
   const intro=page.getByTestId('landing-introduction');
@@ -68,7 +68,7 @@ test('organ list, node zoom, contextual information and isolated samples', async
 
 test('organ information waits for zoom and rapid selection keeps the latest organ', async ({page})=>{
   test.setTimeout(75000);
-  await page.goto('/');
+  await page.goto('/#overview');
   const hero=page.getByTestId('landing-experience');
   await expect(hero).toHaveAttribute('data-scene-status','ready',{timeout:20000});
   await hero.locator('[data-organ-hotspot=pancreas]').click();
@@ -93,7 +93,7 @@ test('landing remount, mobile navigation and failure preserve application access
   test.setTimeout(120000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto('/');
+  await page.goto('/#overview');
   const nav=page.getByRole('navigation',{name:'Main navigation'});
   for (let i=0;i<3;i++) {
     await expect(page.getByTestId('landing-experience')).toHaveAttribute('data-scene-status','ready',{timeout:20000});
@@ -126,7 +126,7 @@ test('failed landing mesh leaves workspace and evidence available', async ({ pag
   test.setTimeout(75000);
   const errors:string[]=[]; page.on('pageerror', error=>errors.push(error.message));
   await page.route('**/models/glucotwin_anatomy.glb', route=>route.abort());
-  await page.goto('/');
+  await page.goto('/#overview');
   const hero=page.getByTestId('landing-experience');
   await expect(hero).toHaveAttribute('data-scene-status','error',{timeout:20000});
   await expect(hero.getByRole('button',{name:'Restore Scene'})).toBeVisible();

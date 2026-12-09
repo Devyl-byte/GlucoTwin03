@@ -6,7 +6,7 @@ test('destinations, deep links, history, mobile and future isolation', async ({ 
   const errors: string[]=[]; page.on('pageerror',e=>errors.push(e.message));
   let writes=0; page.on('request',r=>{if(r.method()==='POST') writes++;});
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.goto('/');
+  await page.goto('/#overview');
   const nav=page.getByRole('navigation',{name:'Main navigation'});
   await expect(page.getByRole('heading',{level:1})).toContainText('See the person.');
   await expect(page.getByTestId('landing-experience')).toHaveAttribute('data-scene-status','ready',{timeout:15000});
@@ -76,7 +76,7 @@ test('overview and evidence work without the API, with keyboard navigation',asyn
   });
   const evidence=page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Evidence',exact:true});
   try {
-    await page.goto('/');
+    await page.goto('/#overview');
     await expect(page.getByRole('heading',{level:1})).toContainText('See the person.');
     await evidence.focus();
   } finally {
