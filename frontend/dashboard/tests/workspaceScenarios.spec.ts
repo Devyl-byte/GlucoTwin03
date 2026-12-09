@@ -29,7 +29,7 @@ test('workspace scenarios drive twin and countdown without changing recorded inp
   }
   await scenarios.selectOption('countdown');
   await expect(stage).toHaveAttribute('data-glucose','112');await expect(stage).toHaveAttribute('data-body-tone','steady');
-  await expect(stage).toHaveAttribute('data-organ-palette','natural');await expect(stage).toHaveAttribute('data-body-framing','neck-to-knees');
+  await expect(stage).toHaveAttribute('data-organ-palette','natural');await expect(stage).toHaveAttribute('data-body-framing','head-to-knees');
   await expect(demo.getByTestId('projection-clock')).toHaveText('42:00');
   await demo.getByRole('button',{name:'Run projection clock'}).click();
   await expect(demo.getByRole('button',{name:'Pause projection clock'})).toBeVisible();

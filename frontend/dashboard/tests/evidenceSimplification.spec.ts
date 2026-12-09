@@ -18,7 +18,7 @@ test('concise evidence works offline, disclosures and downloads work, roadmap de
   await expect(matrix.getByRole('cell')).toHaveText(['117','76','78','222']);
   await page.getByText('Full confusion matrix',{exact:true}).click();
   for(const theme of ['dark','light']) {
-    if(theme==='light')await page.getByRole('button',{name:'Switch to light mode'}).click();
+    if(theme==='light')await page.getByRole('combobox',{name:'Color theme'}).selectOption('light');
     for(const width of [1440,400]) {
       await page.setViewportSize({width,height:1000});await page.evaluate(()=>scrollTo(0,0));
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

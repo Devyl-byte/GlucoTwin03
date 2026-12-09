@@ -53,7 +53,7 @@ app.innerHTML = `
             <div><h3>Diabetes connection</h3><p id="organ-info-diabetes"></p></div>
             <div><h3>Why it’s in GlucoTwin</h3><p id="organ-info-project"></p></div>
           </div>
-          <footer class="organ-info-footer"><span>Educational anatomy · organ function is not measured.</span><a id="organ-info-source" target="_blank" rel="noreferrer">Biology reference · NIDDK</a></footer>
+          <footer class="organ-info-footer"><span>Educational anatomy · <a href="/models/ATTRIBUTION.md" target="_blank" rel="noreferrer">Model credits</a></span><a id="organ-info-source" target="_blank" rel="noreferrer">Biology reference · NIDDK</a></footer>
         </section>
         <p id="organ-focus-status" class="sr-only" role="status" aria-live="polite"></p>
         <div class="scene-tools" aria-label="Model and visual controls">
@@ -213,6 +213,7 @@ const reticleGroup = new THREE.Group();
 
 const groupMeshes = new Map<OrganId, THREE.Mesh[]>();
 const shellMeshes: THREE.Mesh[] = [];
+let landmarkMaterial: THREE.MeshStandardMaterial | undefined;
 const targets = new Map<OrganId, THREE.Vector3>();
 const pickables: THREE.Mesh[] = [];
 
@@ -585,6 +586,13 @@ function loadAnatomy() {
         if (Array.isArray(mesh.material)) return;
 
         const mat = mesh.material as THREE.MeshStandardMaterial;
+        if (mesh.name === 'bone_landmarks') {
+          landmarkMaterial = mat;
+          mat.transparent = true;
+          mat.depthWrite = false;
+          mesh.renderOrder = 1;
+          return;
+        }
         mat.metalness = 0.05;
         mat.transparent = true;
         mat.depthWrite = true;
@@ -790,6 +798,9 @@ function updateSpatialHotspots() {
 function applyOrganMaterials(animate = true) {
   if (!loaded) return;
   const duration = reducedMotion || softwareGraphics || !animate ? 0 : 0.7;
+  if (landmarkMaterial) {
+    gsap.to(landmarkMaterial, { opacity: selected === 'body' ? .46 : .09, duration, overwrite: true });
+  }
 
   for (const [id, meshes] of groupMeshes) {
     const isFocused = selected === 'body' || id === selected;
@@ -827,7 +838,7 @@ function applyBodyGlow() {
 }
 
 function overviewDistance() {
-  return Math.max(2.05,.46/(Math.tan(THREE.MathUtils.degToRad(16))*Math.max(.4,camera.aspect)));
+  return Math.max(2.32,.46/(Math.tan(THREE.MathUtils.degToRad(16))*Math.max(.4,camera.aspect)));
 }
 
 // Select Organ with Cinematic 3/4 Camera Angles

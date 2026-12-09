@@ -11,13 +11,13 @@
   "rootNode": "GlucoTwin_Anatomy",
   "shellNode": "body_shell",
   "organGroups": {
-    "pancreas": {
-      "node": "pancreas",
-      "anchor": "anchor_pancreas"
-    },
     "liver": {
       "node": "liver",
       "anchor": "anchor_liver"
+    },
+    "pancreas": {
+      "node": "pancreas",
+      "anchor": "anchor_pancreas"
     },
     "gut": {
       "node": "gut",
@@ -35,57 +35,59 @@
   "anchors": {
     "body": [
       0,
-      0.8838565889658461,
+      1.01,
       0
     ],
-    "pancreas": [
-      -0.005,
-      1.146856588965846,
-      -0.025
-    ],
     "liver": [
-      -0.066,
-      1.241856588965846,
-      0.024
+      -0.06661,
+      1.17995,
+      0.04915
+    ],
+    "pancreas": [
+      0.0126,
+      1.13931,
+      0.01618
     ],
     "gut": [
-      0.028,
-      1.108856588965846,
-      0.042
+      0.07497,
+      1.01859,
+      0.04643
     ],
     "muscle": [
-      -0.095,
-      0.7538565889658461,
-      0.02
+      -0.11061,
+      0.68293,
+      0.01342
     ],
     "fat": [
-      0.076,
-      1.068856588965846,
-      0.078
+      0.12401,
+      1.005,
+      0.04972
     ]
   },
-  "optionalContextNodes": [],
+  "optionalContextNodes": [
+    "bone_landmarks"
+  ],
   "anatomicalReviewStatus": "not_expert_reviewed",
-  "representation": "original procedurally generated educational schematic, not a patient scan",
+  "representation": "BodyParts3D 4.0 reference anatomy with two illustrative subcutaneous fat patches",
+  "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
   "stats": {
-    "triangles": 149972,
-    "meshes": 13,
-    "materials": 6,
+    "triangles": 124068,
+    "meshes": 7,
+    "materials": 7,
     "textures": 0,
-    "bytes": 3567456,
-    "sha256": "b1817614bd88e1f050c38cce921ffbf11e96e9b3598cd95d0a572b9de6bab0e4",
+    "bytes": 2752644,
+    "sha256": "8f2811a77942bf5a920be63cd122580ac9f98404aff5bdd003378fdafaae8771",
     "bounds": [
       [
-        -0.38671145660246925,
-        0.0,
-        -0.12283642224821643
+        -0.3403688976067603,
+        -0.00039992464355401836,
+        -0.15305759308020825
       ],
       [
-        0.38481177316207116,
-        1.7425726338037937,
-        0.1488019637040976
+        0.3387728497461307,
+        1.7502730793093828,
+        0.14440709051017728
       ]
-    ],
-    "generationSeconds": 3.11
+    ]
   }
 }

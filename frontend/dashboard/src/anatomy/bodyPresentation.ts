@@ -3,47 +3,79 @@ import {gsap} from 'gsap';
 import type {BodyGlow} from './visualStates';
 
 // Shared asset coordinates: keep the neck, torso, arms and thighs down to the knees.
-export const BODY_BOTTOM=.53;
-export const BODY_TOP=1.49;
+export const BODY_BOTTOM=.35;
+export const BODY_TOP=1.53;
 export const BODY_CENTER=(BODY_BOTTOM+BODY_TOP)/2;
 
 /** Trim triangles at the two planes, rather than hiding parts with the camera. */
-export function cropBodyShell(source:THREE.BufferGeometry):THREE.BufferGeometry {
-  const flat=source.index?source.toNonIndexed():source.clone();
-  const names=Object.keys(flat.attributes);
-  type Vertex=Record<string,number[]>;
-  const output:Record<string,number[]>=Object.fromEntries(names.map(name=>[name,[]]));
-  const read=(index:number):Vertex=>Object.fromEntries(names.map(name=>{
-    const attribute=flat.getAttribute(name);
-    return [name,Array.from({length:attribute.itemSize},(_,k)=>attribute.getComponent(index,k))];
+export function cropBodyShell(source:THREE.BufferGeometry, top = BODY_TOP):THREE.BufferGeometry {
+  const pos = source.getAttribute('position');
+  const index = source.index;
+  const fields = Object.entries(source.attributes).map(([name, attribute]) => ({
+    name, attribute, values: [] as number[]
   }));
-  function clip(vertices:Vertex[],height:number,above:boolean):Vertex[] {
-    const result:Vertex[]=[];
-    for(let i=0;i<vertices.length;i++) {
-      const a=vertices[i],b=vertices[(i+1)%vertices.length];
-      const insideA=above?a.position[1]>=height:a.position[1]<=height;
-      const insideB=above?b.position[1]>=height:b.position[1]<=height;
-      if(insideA)result.push(a);
-      if(insideA!==insideB) {
-        const t=(height-a.position[1])/(b.position[1]-a.position[1]);
-        result.push(Object.fromEntries(names.map(name=>[name,a[name].map((v,k)=>v+(b[name][k]-v)*t)])));
+  const remap = new Int32Array(pos.count).fill(-1);
+  const triangles: number[] = [];
+  let count = 0;
+  function original(id: number) {
+    if (remap[id] >= 0) return remap[id];
+    for (const {attribute, values} of fields) {
+      for (let k = 0; k < attribute.itemSize; k++) values.push(attribute.getComponent(id,k));
+    }
+    return remap[id] = count++;
+  }
+  // Only triangles crossing a crop plane need new vertices. Interior faces
+  // reuse the atlas indices, including across the four shell rendering passes.
+  type Corner = { y: number; sourceId?: number; attributes: number[][] };
+  function corner(id: number): Corner {
+    return { y: pos.getY(id), sourceId: id, attributes: fields.map(({attribute}) =>
+      Array.from({length: attribute.itemSize}, (_,k) => attribute.getComponent(id,k))) };
+  }
+  function clip(polygon: Corner[], height: number, above: boolean) {
+    const clipped: Corner[] = [];
+    for (let i = 0; i < polygon.length; i++) {
+      const a = polygon[i], b = polygon[(i+1) % polygon.length];
+      const keepA = above ? a.y >= height : a.y <= height;
+      const keepB = above ? b.y >= height : b.y <= height;
+      if (keepA) clipped.push(a);
+      if (keepA !== keepB) {
+        const t = (height-a.y)/(b.y-a.y);
+        clipped.push({y: height, attributes: a.attributes.map((v,k) =>
+          v.map((value,j) => value + t*(b.attributes[k][j]-value)))});
       }
     }
-    return result;
+    return clipped;
   }
-  for(let i=0;i<flat.getAttribute('position').count;i+=3) {
-    const polygon=clip(clip([read(i),read(i+1),read(i+2)],BODY_BOTTOM,true),BODY_TOP,false);
-    for(let j=1;j<polygon.length-1;j++)for(const v of [polygon[0],polygon[j],polygon[j+1]])
-      for(const name of names)output[name].push(...v[name]);
+  for (let i = 0; i < (index?.count ?? pos.count); i += 3) {
+    const a = index ? index.getX(i) : i, b = index ? index.getX(i+1) : i+1, c = index ? index.getX(i+2) : i+2;
+    const lo = Math.min(pos.getY(a),pos.getY(b),pos.getY(c)), hi = Math.max(pos.getY(a),pos.getY(b),pos.getY(c));
+    if (hi < BODY_BOTTOM || lo > top) continue;
+    if (lo >= BODY_BOTTOM && hi <= top) {
+      triangles.push(original(a),original(b),original(c));
+      continue;
+    }
+    const polygon = clip(clip([corner(a),corner(b),corner(c)],BODY_BOTTOM,true),top,false);
+    if (polygon.length < 3) continue;
+    const vertices = polygon.map(v => {
+      if (v.sourceId !== undefined) return original(v.sourceId);
+      fields.forEach(({values},k) => values.push(...v.attributes[k]));
+      return count++;
+    });
+    for (let j = 1; j+1 < vertices.length; j++) triangles.push(vertices[0],vertices[j],vertices[j+1]);
   }
-  const geometry=new THREE.BufferGeometry();
-  for(const name of names)geometry.setAttribute(name,new THREE.Float32BufferAttribute(output[name],flat.getAttribute(name).itemSize));
-  geometry.normalizeNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();flat.dispose();
+  const geometry = new THREE.BufferGeometry();
+  for (const {name, attribute, values} of fields) {
+    geometry.setAttribute(name,new THREE.Float32BufferAttribute(values,attribute.itemSize));
+  }
+  geometry.setIndex(triangles);
+  geometry.normalizeNormals();
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
   return geometry;
 }
 
 /** Soft, layered silhouette light. No organ material is ever touched. */
-export function createBodyAura(meshes:THREE.Mesh[],invalidate:()=>void) {
+export function createBodyAura(meshes:THREE.Mesh[],invalidate:()=>void, gain=1) {
   const uniforms={glowColor:{value:new THREE.Color('#629cf5')},strength:{value:0}};
   const material=new THREE.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,depthTest:true,blending:THREE.AdditiveBlending,
@@ -71,7 +103,7 @@ export function createBodyAura(meshes:THREE.Mesh[],invalidate:()=>void) {
       const color=new THREE.Color(state.color);
       tween=gsap.timeline({defaults:{duration:reduced?0:.5,ease:'power2.inOut'},onUpdate:invalidate});
       tween.to(uniforms.glowColor.value,{r:color.r,g:color.g,b:color.b},0)
-        .to(uniforms.strength,{value:shown?state.intensity:0},0);
+        .to(uniforms.strength,{value:shown?state.intensity*gain:0},0);
       invalidate();
     },
     finish(){tween?.progress(1);},

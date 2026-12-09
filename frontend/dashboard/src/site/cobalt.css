@@ -1,0 +1,39 @@
+/* Cobalt is a light color scheme with its own visual identity. */
+:root[data-palette=cobalt] {
+  --background:#f6f5ef; --foreground:#191c36; --card:#fffefa;
+  --secondary:#edeef7; --muted:#eeede7; --muted-foreground:#52546b;
+  --primary:#263bb3; --primary-hover:#1c2a86; --primary-foreground:#fff;
+  --accent:#e6e9ff; --border:#c9c9d7; --ring:#5148ae;
+  --chart-recorded:#2843a9; --chart-low:#683996;
+  --heading-gradient:linear-gradient(105deg,#141b55,#3646b7);
+  --studio-glow:rgb(63 85 211 / .10);
+  --citron:#e5ff74; --plate-label:#e3e8ff;
+}
+.motion-dashboard .brand-symbol { display:block; width:42px; height:42px; flex:none; }
+.motion-dashboard .theme-picker { position:relative; display:inline-flex; min-height:44px; align-items:center; margin-block:0; padding:0; }
+.motion-dashboard .theme-picker i { position:absolute; left:10px; width:11px; height:11px; border-radius:50%; background:linear-gradient(90deg,var(--foreground) 50%,var(--background) 50%); border:1px solid var(--foreground); pointer-events:none; }
+.motion-dashboard .theme-picker select { min-height:44px; padding:6px 5px 6px 27px; border:0; background:transparent; font:600 .82rem/1.25 'Segoe UI',system-ui,sans-serif; color:var(--foreground); cursor:pointer; }
+.motion-dashboard .theme-picker:focus-within { outline:2px solid var(--ring); outline-offset:2px; }
+:root[data-palette=cobalt] .theme-picker i { background:linear-gradient(90deg,#263bb3 50%,var(--citron) 50%); border-color:#263bb3; }
+:root[data-palette=cobalt] .motion-dashboard .brand { color:#192469; }
+:root[data-palette=cobalt] .motion-dashboard .brand-light { color:var(--primary); }
+:root[data-palette=cobalt] .motion-dashboard .site-nav a[aria-current=page] { background:#242f87; color:white; box-shadow:none; }
+:root[data-palette=cobalt] .case-use-note summary { color:var(--muted-foreground); }
+:root[data-palette=cobalt] .case-title h1 { font-family:'Segoe UI',system-ui,sans-serif; font-weight:690; letter-spacing:-.075em; }
+:root[data-palette=cobalt] .case-overline { color:var(--primary); }
+:root[data-palette=cobalt] .case-plate {
+  color:#fffdf1; border-radius:18px;
+  background:radial-gradient(ellipse at 86% 10%, #5367d9 0%, transparent 64%),linear-gradient(115deg,#172469 0%,#263bad 64%,#3247b9 100%);
+}
+:root[data-palette=cobalt] .case-plate::before { background:repeating-radial-gradient(ellipse at 72% 64%,transparent 0 29px,#d3dbff24 30px,transparent 31px 47px); mask-image:linear-gradient(90deg,transparent 5%,black 76%); }
+:root[data-palette=cobalt] .case-baseline > span:first-child, :root[data-palette=cobalt] .case-baseline small, :root[data-palette=cobalt] .case-baseline time, :root[data-palette=cobalt] .case-trace span { color:var(--plate-label); }
+:root[data-palette=cobalt] .case-trace { color:var(--citron); }
+:root[data-palette=cobalt] .case-trace .trace-axis { stroke:#8191d4; }
+:root[data-palette=cobalt] .case-plate .case-atlas-link span { background:var(--citron); border-color:var(--citron); color:#18223f; }
+:root[data-palette=cobalt] .case-next { background:var(--primary); color:white; border-radius:99px; }
+:root[data-palette=cobalt] .case-next:hover { background:var(--primary-hover); }
+:root[data-palette=cobalt] .cockpit-observation { background:#f1f2fc; }
+:root[data-palette=cobalt] .cockpit-body-shell { fill:#dce1f8; stroke:#6571aa; }
+:root[data-palette=cobalt] .cockpit-body-grid { stroke:#a5afd1; }
+:root[data-palette=cobalt] .cockpit-diagram { background:radial-gradient(ellipse,#fffdf9,#e3e7f8); }
+:root[data-palette=cobalt] .motion-dashboard .twin-stage[data-status=ready], :root[data-palette=cobalt] .landing-experience .landing-stage { background:radial-gradient(ellipse at 56% 45%,#38477a,#171e40 80%); }

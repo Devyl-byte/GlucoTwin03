@@ -16,7 +16,7 @@ GlucoTwin now uses a naturalistic tissue palette instead of category colors. Thi
 | Skeletal muscle | Heinrich Heine University's experimental cardiovascular research group explains the relationship between myoglobin and red muscle appearance; its illustrated experiments include animal tissue. It supplies the pigment rationale, not a calibrated human muscle swatch. [Myoglobin](https://www.nmr.hhu.de/main/mmyoglobin_e.html). | `#9d4944` muted red |
 | Adipose | The University of Galway's Open Histology text describes yellow coloration of white adipose tissue associated with carotene and related pigments. Brown adipose is a different tissue category and is not represented by these patches. [Connective tissue](https://openpress.universityofgalway.ie/openhistology1/chapter/connective-tissue-supports-and-protects/). | `#e3c374` soft yellow |
 
-The hex codes and material roughness values are implementation choices informed by these descriptions. **No source provides these exact numeric colors or validates our rendering.** Do not use stained histology colors, scan label maps or diagram colors as natural surface-color measurements. No source images, textures or models were copied into the app.
+The hex codes and material roughness values are illustration choices. The organ geometry comes from BodyParts3D. GlucoTwin supplies the materials, lighting and illustrative fat layers. [Model sources and modifications](../frontend/dashboard/public/models/ATTRIBUTION.md)
 
 ## Rendering changes
 
@@ -33,11 +33,9 @@ The hex codes and material roughness values are implementation choices informed 
 
 Real tissue appearance varies with perfusion, oxygenation, tissue composition, illumination, surface moisture, and specimen preparation. Screen tone mapping and display calibration also affect appearance. This palette is not spectrally calibrated.
 
-The existing procedural geometry still approximates organ shapes, positions and proportions. It omits much of the anatomy; the stomach and bowel share one material, fat patches are representative, and muscle meshes are not individual segmented muscles. A realistic color pass cannot turn this into a patient-specific digital anatomical twin.
+The current model uses BodyParts3D geometry for selected organs, muscles and bones. The stomach and bowel share one display color. The two fat layers illustrate a possible location of subcutaneous tissue. The reference geometry is shared by every synthetic case. An anatomical expert has not reviewed this adaptation.
 
-For higher anatomical fidelity, replace the procedural meshes with a licensed, professionally authored anatomical model, verify spatial relationships and tissue boundaries with an anatomist, and establish a calibrated photographic/material reference workflow. Medical review remains outstanding.
-
-## Verification
+## Verification of the earlier appearance pass
 
 `npm run build` and the Docker dashboard build passed. All five existing anatomy tests passed on rerun; the new appearance test passed after correcting its screenshot scope and expected explanatory text. An earlier run hit a five-second WebGL initialization timeout while the Docker build was also running; the unchanged wheel-zoom test subsequently passed. This is functional browser verification, not anatomical validation.
 

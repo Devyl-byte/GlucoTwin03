@@ -78,7 +78,7 @@ test('light-theme phone link shows the meal reading and jumps to scoring', async
   await page.getByLabel('Jump to section').selectOption('score-step');
   await expect(page).toHaveURL(/#score-step$/);
   await expect(page.getByRole('heading', {name:'Score and factors'})).toBeInViewport();
-  await page.getByRole('button', {name:'Switch to dark mode'}).click();
+  await page.getByRole('combobox',{name:'Color theme'}).selectOption('dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
 });

@@ -32,6 +32,23 @@ const initialPatientId = new URLSearchParams(window.location.search).get("patien
 const connectionUnavailable = "The patient service is unavailable. Try reconnecting in a moment.";
 const demoSessionEnded = "Your demo session ended. Retry connection to start a fresh session.";
 
+function CaseTrace({history}: {history: {minutes:number; glucose:number}[]}) {
+  const low = Math.min(...history.map(point => point.glucose));
+  const high = Math.max(...history.map(point => point.glucose));
+  const first = history[0];
+  const width = 168;
+  const marks = history.map(({minutes, glucose}) => ({
+    x: 4 + (width - 8) * (minutes - first.minutes) / -first.minutes,
+    y: high === low ? 18 : 30 - 24 * (glucose - low) / (high - low),
+  }));
+  return <a href="#glucose-timeline" className="case-trace" aria-label={`View glucose timeline. ${first.minutes * -1} minutes before the meal to meal time, range ${low} to ${high} mg/dL.`}>
+    <svg viewBox={`0 0 ${width} 36`} role="presentation"><path d="M0 32h168" className="trace-axis"/>
+      <polyline points={marks.map(p => `${p.x},${p.y}`).join(' ')}/>
+      {marks.map((p,i) => <circle key={history[i].minutes} cx={p.x} cy={p.y} r={i === marks.length-1 ? 3 : 1.9}/>)}
+    </svg><span><b>−{Math.abs(first.minutes)} min</b><b>Meal</b></span>
+  </a>;
+}
+
 function scrollToDestination(destination: Destination, anchor: string) {
   const target = document.getElementById(anchor);
   if (target && !['workspace', 'future', 'overview', 'evidence'].includes(anchor)) {
@@ -174,20 +191,23 @@ function App() {
   const prediction = data?.prediction;
   const score = prediction?.status === "available" && prediction.model_score !== null ? prediction.model_score : null;
 
-  const baseline = data && recordedTimeline(data.cgmHistory, data.currentMeal.baselineAt).points.find(point => point.minutes === 0);
+  const preMealSamples = data ? recordedTimeline(data.cgmHistory, data.currentMeal.baselineAt).points.filter(point => point.minutes <= 0) : [];
+  const baseline = preMealSamples.find(point => point.minutes === 0);
 
   return (
     <MotionDashboard>
       <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.querySelector<HTMLElement>(`[data-destination="${site.destination}"] h1`)?.focus(); }}>Skip to content</a>
       <header className="topbar site-topbar">
-        <a className="brand" href="#overview" aria-label="GlucoTwin dashboard home"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M3 12h4l3-7 4 14 3-7h4"/><circle cx="12" cy="12" r="10" opacity=".3"/></svg></span><span>Gluco<span className="brand-light">Twin</span><small>Patient research workspace</small></span></a>
+        <a className="brand" href="#overview" aria-label="GlucoTwin dashboard home"><img className="brand-symbol" src="/images/glucotwin-mark.svg" alt="" width="42" height="42" /><span>Gluco<span className="brand-light">Twin</span><small>Patient research workspace</small></span></a>
         <nav className="site-nav" aria-label="Main navigation">{([['overview','Overview'],['workspace','Patient workspace'],['evidence','Evidence'],['future','Future lab']] as const).map(([id,label]) => <a key={id} href={`#${id}`} aria-current={site.destination === id ? 'page' : undefined}>{label}</a>)}</nav>
         <ThemeToggle />
         <div className="topbar-right"><span className="prototype-tag">SYNTHETIC RESEARCH PROTOTYPE</span><span className={`connection-dot ${connectionError ? 'connection-offline' : ''}`}><i /> {connectionError ? 'API disconnected' : loading ? 'Connecting to API' : 'API connected'}</span></div>
       </header>
 
       <div id="main-content" tabIndex={-1} />
-      {site.destination !== 'overview' && <section className="safety-banner" role="note">
+      {site.destination === 'workspace' && <details className="case-use-note"><summary>Synthetic patient <span aria-hidden="true">·</span> Research use only</summary>
+        <p>Synthetic patient and CGM data. Uncalibrated model score. No diagnosis, dosing, or emergency use.</p></details>}
+      {site.destination !== 'overview' && site.destination !== 'workspace' && <section className="safety-banner" role="note">
         <strong>Research use only</strong><span>Synthetic patient and CGM data. Uncalibrated model score. No diagnosis, dosing, or emergency use.</span>
       </section>}
 
@@ -198,27 +218,34 @@ function App() {
       <div id="workspace" data-destination="workspace" hidden={site.destination !== 'workspace'}>
         {!workspaceVisited ? null : loading ? <div className="destination-loading" role="status">Loading the synthetic patient…<div className="skeleton panel-skeleton" /></div> : !data || !prediction ? <section className="error-panel" role="alert"><h1 ref={workspaceHeading} tabIndex={-1}>Patient data is unavailable</h1><p>{connectionError}</p><button className="button button-primary" onClick={() => void load(true)}>Retry connection</button></section> : <SectionLoadBoundary key={sessionRevision}><Suspense fallback={<p role="status">Preparing the patient workspace…</p>}>
       <section id="patient-record" className="page-heading workspace-case-heading">
-        <div className="case-header-main">
-          <h1 ref={workspaceHeading} tabIndex={-1}>Patient workspace</h1>
-          <p className="case-identity">{patientId} <span aria-hidden="true">·</span> {data.patient.ageYears} years <span aria-hidden="true">·</span> {data.patient.sex}</p>
-          <div className="case-meal"><span>Recorded meal</span><strong>{data.currentMeal.description.replace(/(\d)\s+(g|mg|ml|kg)\b/gi, '$1\u00a0$2')}</strong></div>
-          <div className="case-actions">
-            <a className="case-next" href={data.journal?.predictionId ? '#review-section' : '#score-step'}>{data.journal?.predictionId ? 'Review saved result' : 'Open scoring'} <span aria-hidden="true">→</span></a>
+        <header className="case-title">
+          <div><p className="case-overline">Patient workspace</p>
+            <h1 ref={workspaceHeading} tabIndex={-1}>Patient {patientId.replace('DEMO-', '')}</h1>
+            <p className="case-identity">{data.patient.ageYears} years <span aria-hidden="true">/</span> {data.patient.sex}</p>
           </div>
+          <label className="case-switcher"><span className="sr-only">Synthetic scenario</span>
+            <span aria-hidden="true">Switch patient ↓</span>
+            <select id="patient-select" aria-label="Synthetic scenario" value={patientId} onChange={event => selectPatient(event.target.value)}><option value="DEMO-001">Patient 001 · lower-score case</option><option value="DEMO-002">Patient 002 · high-score case</option></select>
+          </label>
+        </header>
+        <div className="case-plate">
+          <div className="case-baseline">
+            <span>Glucose at the meal</span>
+            <strong>{baseline?.glucose ?? '—'}<small>mg/dL</small></strong>
+            {baseline ? <time dateTime={baseline.observedAt}>{new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'}).format(new Date(baseline.observedAt))} UTC</time> : <span>Reading unavailable</span>}
+            {baseline && preMealSamples.length > 1 && <CaseTrace history={preMealSamples} />}
+          </div>
+          <a className="case-atlas-link" href="#patient-twin" aria-label="Open 3D anatomy" onClick={() => {
+            const viewer = document.querySelector<HTMLDetailsElement>('#patient-twin');
+            if (viewer) viewer.open = true;
+          }}>
+            <img src="/images/twin-portrait.webp" alt="" width="540" height="770" />
+            <span>3D anatomy ↗</span>
+          </a>
         </div>
-        <a className="case-atlas-link" href="#patient-twin" onClick={() => {
-          const viewer = document.querySelector<HTMLDetailsElement>('#patient-twin');
-          if (viewer) viewer.open = true;
-        }} aria-label="Open 3D anatomy">
-          <img src="/images/hero-anatomy.png" alt="" width="160" height="160" />
-          <span>3D anatomy <span aria-hidden="true">↗</span></span>
-        </a>
-        <div className="case-baseline">
-          <span>Glucose at the meal</span>
-          <strong>{baseline?.glucose ?? '—'} <small>mg/dL</small></strong>
-          {baseline ? <time dateTime={baseline.observedAt}>{new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'}).format(new Date(baseline.observedAt))} UTC</time> : <span>Reading unavailable</span>}
+        <div className="case-meal"><div><span className="case-overline">Recorded meal</span><p>{data.currentMeal.description.replace(/(\d)\s+(g|mg|ml|kg)\b/gi, '$1\u00a0$2')}</p></div>
+          <a className="case-next" href={data.journal?.predictionId ? '#review-section' : '#score-step'}>{data.journal?.predictionId ? 'Review saved result' : 'Open scoring'} <span aria-hidden="true">→</span></a>
         </div>
-        <div className="patient-switcher case-switcher"><label htmlFor="patient-select">Synthetic scenario</label><select id="patient-select" value={patientId} onChange={event => selectPatient(event.target.value)}><option value="DEMO-001">Patient 001 · lower-score case</option><option value="DEMO-002">Patient 002 · high-score case</option></select></div>
       </section>
 
       <nav className="workspace-nav workflow-path" aria-label="Dashboard sections">

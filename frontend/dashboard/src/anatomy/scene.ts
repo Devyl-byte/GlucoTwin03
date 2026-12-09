@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { cameraStage, ORGAN_IDS, ORGANS, type OrganId, type ViewId } from "./organs";
+import { cameraStage, DEFAULT_BODY_LAYER, ORGAN_IDS, ORGANS, type BodyLayer, type OrganId, type ViewId } from "./organs";
 import type { TwinSignal } from './twinSignals';
 import { sampleGlow } from './visualStates';
-import {createBodyAura,cropBodyShell,BODY_CENTER,BODY_BOTTOM} from './bodyPresentation';
+import {createBodyAura,cropBodyShell,BODY_BOTTOM} from './bodyPresentation';
+import {createAtlasSurface, inCutawayWindow, shadeAtlasFolds} from './atlasSurface';
 import { gsap, easeSpatial } from '../motion/gsap';
 
 type Callbacks = {
@@ -12,9 +13,11 @@ type Callbacks = {
   onStage: (stage: ReturnType<typeof cameraStage>) => void;
   onMarkers: (markers: { id: OrganId; x: number; y: number; visible: boolean }[]) => void;
   onFailure: () => void;
+  onBearing: (label: string) => void;
 };
 
 export type AnatomyScene = {
+  setBodyLayer: (layer: BodyLayer) => void;
   focus: (id: ViewId, instant?: boolean) => void;
   zoom: (direction: "in" | "out", instant?: boolean) => void;
   rotate: (direction: number) => void;
@@ -26,7 +29,7 @@ export type AnatomyScene = {
   dispose: () => void;
 };
 
-/** User-supplied procedural GLB, with separate recorded/fictional glucose overlays. */
+/** Atlas reference geometry with a separate glucose overlay. */
 export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanvasElement, callbacks: Callbacks): Promise<AnatomyScene> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
   const context = renderer.getContext();
@@ -34,12 +37,13 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
   const deviceName = String(deviceInfo ? context.getParameter(deviceInfo.UNMASKED_RENDERER_WEBGL) : context.getParameter(context.RENDERER));
   const softwareGraphics = /swiftshader|llvmpipe|software rasterizer/i.test(deviceName);
   // CPU rendering needs a smaller drawing buffer to keep the form responsive.
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, softwareGraphics ? .55 : 1.7));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, softwareGraphics ? 1 : 1.7));
   host.dataset.graphicsQuality = softwareGraphics ? 'reduced' : 'standard';
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   const scene = new THREE.Scene();
+  const BODY_CENTER = (BODY_BOTTOM + 1.75) / 2;
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
   camera.position.set(0, BODY_CENTER*3.1-2.73, 6.5);
   const controls = new OrbitControls(camera, canvas);
@@ -54,11 +58,11 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
   controls.rotateSpeed = 0.6;
   controls.zoomSpeed = 0.8;
   // Neutral illumination preserves the tissue palette; teal light would shift its hue.
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x727272, 1.6));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2);
-  key.position.set(3, 6, 7); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xffffff, 1.3);
-  rim.position.set(-4, 2, -4); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xfffaf2, 0x8a929c, .96));
+  const key = new THREE.DirectionalLight(0xfff4e7, 2.5);
+  key.position.set(-4, 5, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xd9edff, 1.65);
+  rim.position.set(4, 2, -3); scene.add(rim);
 
   // Layer 1 contains only the selected tissue during isolated inspection.
   scene.traverse(node => { if (node instanceof THREE.Light) node.layers.enable(1); });
@@ -67,6 +71,10 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
   // A neutral translucent locator, not a representation of this patient's skin tone.
   const shell = new THREE.MeshStandardMaterial({ color: 0xd2e3f2, transparent: true, opacity: 0.2, roughness: 0.65, metalness: 0, side: THREE.FrontSide, depthWrite: false });
   const shellMeshes: THREE.Mesh[] = [];
+  const surfaces: THREE.Mesh[] = [];
+  const atlasSurface = createAtlasSurface();
+  let bodyLayer: BodyLayer = DEFAULT_BODY_LAYER;
+  let landmarks: THREE.MeshStandardMaterial | undefined;
   const pickables: THREE.Mesh[] = [];
   const organMeshes = new Map<OrganId, THREE.Mesh[]>();
   const organMaterials = new Map<OrganId, THREE.MeshStandardMaterial>();
@@ -75,23 +83,11 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
     organMaterials.set(id, new THREE.MeshStandardMaterial({ color: ORGANS[id].color, roughness: ORGANS[id].roughness, metalness: 0, transparent: true, opacity: 1, emissive: 0x000000, emissiveIntensity: 0 }));
   });
 
-  function add(geometry: THREE.BufferGeometry, material: THREE.Material, parent: THREE.Group = body, organ?: OrganId): THREE.Mesh {
-    const mesh = new THREE.Mesh(geometry, material);
-    parent.add(mesh);
-    if (organ) {
-      mesh.userData.organ = organ;
-      mesh.renderOrder = 2;
-      pickables.push(mesh);
-      organMeshes.get(organ)!.push(mesh);
-    }
-    return mesh;
-  }
-
   // Match the established workspace camera scale while sharing the landing-page mesh.
   const centers = Object.fromEntries(ORGAN_IDS.map(id => [id, [...ORGANS[id].center]])) as Record<OrganId, [number, number, number]>;
   let gltf;
   try { gltf = await new GLTFLoader().loadAsync('/models/glucotwin_anatomy.glb'); }
-  catch (error) { controls.dispose(); renderer.dispose(); shell.dispose(); organMaterials.forEach(material => material.dispose()); throw error; }
+  catch (error) { controls.dispose(); renderer.dispose(); shell.dispose(); atlasSurface.material.dispose(); organMaterials.forEach(material => material.dispose()); throw error; }
   gltf.scene.scale.setScalar(3.1);
   gltf.scene.position.y = -2.73;
   body.add(gltf.scene);
@@ -103,6 +99,12 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
       if (ORGAN_IDS.includes(id)) centers[id] = node.getWorldPosition(new THREE.Vector3()).toArray();
     }
     if (!(node instanceof THREE.Mesh)) return;
+    shadeAtlasFolds(node.geometry);
+    if (node.name === 'bone_landmarks' && node.material instanceof THREE.MeshStandardMaterial) {
+      landmarks = node.material;
+      landmarks.depthWrite = false;
+      node.renderOrder = 1;
+    }
     const original = Array.isArray(node.material) ? node.material : [node.material];
     let parent: THREE.Object3D | null = node;
     let id: OrganId | undefined;
@@ -112,9 +114,10 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
       if (parent.name === 'body_shell') isShell = true;
       parent = parent.parent;
     }
-    if (isShell) { const originalGeometry=node.geometry; node.geometry=cropBodyShell(originalGeometry); originalGeometry.dispose(); node.material = shell; shellMeshes.push(node); }
+    if (isShell) { const originalGeometry=node.geometry; node.geometry=cropBodyShell(originalGeometry, 1.76); originalGeometry.dispose(); node.material = shell; shellMeshes.push(node); }
     else if (id) {
       node.material = organMaterials.get(id)!;
+      node.material.vertexColors = node.geometry.hasAttribute('color');
       node.userData.organ = id;
       node.renderOrder = 2;
       pickables.push(node);
@@ -123,8 +126,13 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
     if (isShell || id) original.forEach(material => replacedMaterials.add(material));
   });
   replacedMaterials.forEach(material => material.dispose());
-  const bodyAura=createBodyAura(shellMeshes,()=>render());
-  host.dataset.bodyFraming="neck-to-knees";
+  for (const shellMesh of shellMeshes) {
+    const surface = new THREE.Mesh(shellMesh.geometry, atlasSurface.material);
+    shellMesh.add(surface);
+    surfaces.push(surface);
+  }
+  const bodyAura=createBodyAura(shellMeshes,()=>render(), .56);
+  host.dataset.bodyFraming="head-to-knees";
   host.dataset.organPalette="natural";
 
   // Separate data overlay. Its paths, speed, and density carry no physiological meaning.
@@ -136,8 +144,8 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
   const haloMaterial = new THREE.MeshBasicMaterial({ color: 0x75ddd3, transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide });
   const paths = [
     [[0, -.2, .38], [-.2, .28, .39], [.08, .68, .39], [-.25, 1.1, .40], [0, 1.7, .38]],
-    [[.08, .68, .39], [.44, 1.16, .39], [.78, 1.47, .3], [1.02, .92, .26]],
-    [[.08, .68, .39], [-.44, 1.16, .39], [-.78, 1.47, .3], [-1.02, .92, .26]],
+    [[.08, .68, .39], [.36, 1.20, .32], [.54, 1.54, .14], [.64, 1.23, .10], [.68, .82, .10]],
+    [[.08, .68, .39], [-.36, 1.20, .32], [-.54, 1.54, .14], [-.64, 1.23, .10], [-.68, .82, .10]],
     [[.08, .68, .39], [.32, .05, .35], [.35, -.6, .32], [.38, -1.0, .23]],
     [[.08, .68, .39], [-.32, .05, .35], [-.35, -.6, .32], [-.38, -1.0, .23]],
   ].map(points => new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p as [number, number, number]))));
@@ -155,12 +163,6 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
   halo.position.set(.08, .68, .42); halo.scale.x = 1.7; halo.renderOrder = 5; overlay.add(halo);
   overlay.visible = false;
 
-  const grid = new THREE.GridHelper(8, 24, 0x24505a, 0x16313d);
-  grid.position.y = BODY_BOTTOM*3.1-2.73-.08;
-  grid.material = new THREE.LineBasicMaterial({ color: 0x9db7cf, transparent: true, opacity: .16 });
-  scene.add(grid);
-  const pedestal = add(new THREE.CylinderGeometry(.84, .91, .035, 64), new THREE.MeshStandardMaterial({ color: 0xc7daeb, transparent: true, opacity: .35 }));
-  pedestal.position.set(0, BODY_BOTTOM*3.1-2.73-.08, 0);
   // These graphic markers describe stored context, never organ activity or drug response.
   const scoreMaterial=new THREE.MeshBasicMaterial({color:0x7456aa,transparent:true,opacity:.65,side:THREE.DoubleSide,depthWrite:false});
   const scoreGeometry=new THREE.RingGeometry(1.03,1.10,100);
@@ -194,6 +196,7 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
   let flowOffset = 0;
   let lastFlowTime = 0;
   let lastStage = '';
+  let lastBearing = '';
   let automaticAbdomen = true;
   let transitioning = false;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -242,10 +245,19 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
     const stage = active === 'body' ? 'body' : cameraStage(distance);
     if (stage !== lastStage) { lastStage = stage; callbacks.onStage(stage); }
     const near = THREE.MathUtils.clamp((8.5 - distance) / 5, 0, 1);
-    shell.opacity = shellOpacity * (1 - near * .87);
-    shellMeshes.forEach(mesh => { mesh.visible = shell.opacity > .035; });
+    shell.opacity = shellOpacity * (active === 'body' ? 1 : 1 - near * .87);
+    // The opaque reference and the translucent locator share one geometry.
+    surfaces.forEach(mesh => { mesh.visible = active === 'body' && bodyLayer !== 'inner'; });
+    overlay.visible = overlayEnabled && hasSignal && !contextOnly && (active !== 'body' || bodyLayer === 'inner');
+    const bearing = ['Front', 'Front left', 'Left side', 'Back left', 'Back', 'Back right', 'Right side', 'Front right'][
+      (Math.round(controls.getAzimuthalAngle() / (Math.PI / 4)) + 8) % 8
+    ];
+    if (bearing !== lastBearing) { lastBearing = bearing; callbacks.onBearing(bearing); }
+    if (landmarks) landmarks.opacity = active === 'body' ? (bodyLayer === 'surface' ? 0 : .68) : .09;
     organMaterials.forEach((material, id) => {
       const selected = active === id;
+      const covered = active === 'body' && (bodyLayer === 'surface' || (bodyLayer === 'cutaway' && id === 'muscle'));
+      for (const mesh of organMeshes.get(id)!) mesh.visible = !covered;
       // Reveal the pancreas through the schematic surrounding context in close view.
       material.opacity = active === 'body' ? 1 : selected ? 1 : (id === 'gut' && active === 'pancreas' ? .12 : .22);
       material.depthWrite = material.opacity > .8;
@@ -255,7 +267,7 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
     callbacks.onMarkers(ORGAN_IDS.map(id => {
       const projected = new THREE.Vector3(...centers[id]).project(camera);
       return { id, x: (projected.x + 1) / 2 * host.clientWidth, y: (1 - projected.y) / 2 * host.clientHeight,
-        visible: projected.z > -1 && projected.z < 1 && Math.abs(projected.x) < .85 && Math.abs(projected.y) < .9 && (active === 'body' || active === id) };
+        visible: !isolated && projected.z > -1 && projected.z < 1 && Math.abs(projected.x) < .85 && Math.abs(projected.y) < .9 && ((active === 'body' && bodyLayer === 'inner') || active === id) };
     }));
   }
 
@@ -303,7 +315,8 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
     const distance = bounds ? Math.max(.35, 1.2 * bounds.radius / Math.sin(limitingAngle))
       : id === 'body' ? overviewDistance() : ORGANS[id].distance;
     controls.minDistance = isolated ? .25 : 1.85;
-    animateTo(target.clone().add(new THREE.Vector3(.08, .10, distance)), target, instant);
+    const angle = id === 'body' ? .28 : 0;
+    animateTo(target.clone().add(new THREE.Vector3(distance*Math.sin(angle), .10, distance*Math.cos(angle))), target, instant);
   }
 
   function zoom(direction: 'in' | 'out', instant = false) {
@@ -332,7 +345,9 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
     const rect = canvas.getBoundingClientRect();
     raycaster.setFromCamera(new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
     raycaster.layers.mask = camera.layers.mask;
-    const hit = raycaster.intersectObjects(pickables, false).find(result => result.object.userData.organ);
+    const surfaceHits = surfaces[0]?.visible ? raycaster.intersectObjects(surfaces, false) : [];
+    const cover = surfaceHits.find(hit => bodyLayer === 'surface' || !inCutawayWindow(hit.object.worldToLocal(hit.point.clone())));
+    const hit = raycaster.intersectObjects(pickables, false).find(result => result.object.visible && result.object.userData.organ && (!cover || result.distance < cover.distance));
     if (hit) { const id = hit.object.userData.organ as OrganId; callbacks.onPick(id); focus(id); }
   }
   function changed() {
@@ -369,7 +384,7 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
   function contextLost(event: Event) { event.preventDefault(); signalMoving = false; cancelAnimationFrame(signalFrame); cameraTween?.kill(); callbacks.onFailure(); }
   function overviewDistance() {
     // Keep the larger neck-to-knees silhouette inside narrow as well as wide canvases.
-    return Math.max(6.0, 1.35 / (Math.tan(THREE.MathUtils.degToRad(18))*Math.max(.4,camera.aspect)));
+    return Math.max(7.65, 1.24 / (Math.tan(THREE.MathUtils.degToRad(18))*Math.max(.4,camera.aspect)));
   }
   function resize() {
     const width = host.clientWidth; const height = host.clientHeight;
@@ -393,6 +408,7 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
 
   return {
     focus, zoom, rotate,
+    setBodyLayer(layer) { bodyLayer = layer; atlasSurface.setLayer(layer); render(); },
     isolate(enabled, id, instant) { isolated = enabled; focus(id, instant); },
     setContext(score,medication) {
       const valid=score!==null&&Number.isFinite(score)&&score>=0&&score<=1;

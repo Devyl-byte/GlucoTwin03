@@ -1,31 +1,17 @@
-# GlucoTwin anatomy prototype
+# GlucoTwin reference anatomy
 
-Self-contained uncompressed glTF 2.0 GLB. Units meters, +Y up, +Z anterior, +X patient-left. Named groups and anchors documented in anatomy_manifest.json. Tissue surfaces use non-emissive PBR materials; runtime controls shell transparency and organ context fading. Pancreas sits posterior to stomach; liver primarily patient-right. Generated anatomy is schematic and needs expert review.
+The interactive viewer and case portrait use the same BodyParts3D 4.0 reference body. The five selectable groups are the pancreas, liver, digestive tract, skeletal muscle and adipose tissue. The bones give spatial context. The fat patches are educational illustrations. See [credits and license](ATTRIBUTION.md) and [asset dimensions, anchors and checksum](anatomy_manifest.json).
 
-The five organ/tissue groups remain independently controllable. Representative muscle/adipose patches are illustrative subsets. No glucose graphics, UI, lights, cameras or stage are baked into the model.
+The patient viewer opens on an anterior abdominal cutaway. Surface shows the outer body, Cutaway reveals the abdominal organs through a fixed window, and Inner anatomy shows the five tissue groups within a translucent outline. Rotating the model rotates that window with the body. Selecting an organ opens its detail view. The case portrait uses the same cutaway shape and material as the interactive viewer.
 
-Statistics:
+## Rebuild the model
 
-```json
-{
-  "triangles": 149972,
-  "meshes": 13,
-  "materials": 6,
-  "textures": 0,
-  "bytes": 3567456,
-  "sha256": "b1817614bd88e1f050c38cce921ffbf11e96e9b3598cd95d0a572b9de6bab0e4",
-  "bounds": [
-    [
-      -0.38671145660246925,
-      0.0,
-      -0.12283642224821643
-    ],
-    [
-      0.38481177316207116,
-      1.7425726338037937,
-      0.1488019637040976
-    ]
-  ],
-  "generationSeconds": 3.11
-}
+Download the PART-OF and IS-A 99% reduction OBJ archives and the PART-OF compound-element table from the [BodyParts3D archive](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html). From the repository root, use a Python environment with NumPy and fast-simplification 0.2.0.
+
+```sh
+python tools/build_reference_anatomy.py partof_BP3D_4.0_obj_99.zip isa_BP3D_4.0_obj_99.zip partof_element_parts.txt
 ```
+
+One transform sets the reference standing height to 1.75 m, with +Y up, +Z anterior and +X toward the reference subject's left. Named anchors use that frame. The browser adjusts the camera, crops the shell for torso inspection and draws timeline overlays separately. The model has no patient-specific geometry or clinical validation.
+
+To regenerate the transparent case portrait, start the dashboard's Vite dev server and run `node scripts/render-anatomy-portrait.mjs http://127.0.0.1:5173` in the dashboard folder, using the server's actual port. The script uses Playwright Chromium. Set `CHROME_CHANNEL=chrome` to use an installed Chrome browser.

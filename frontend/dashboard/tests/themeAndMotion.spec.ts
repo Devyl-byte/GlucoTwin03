@@ -8,7 +8,7 @@ test('dark default, saved theme choice, all destinations and phone layouts', asy
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   const nav=page.getByRole('navigation',{name:'Main navigation'});
   for(const theme of ['dark','light']) {
-    if(theme==='light') await page.getByRole('button',{name:'Switch to light mode'}).click();
+    if(theme==='light') await page.getByRole('combobox',{name:'Color theme'}).selectOption('light');
     await nav.getByRole('link',{name:'Overview',exact:true}).click();
     await expect(page.getByTestId('landing-experience')).toHaveAttribute('data-scene-status','ready',{timeout:20000});
     const contrasts=await page.evaluate(()=>{
@@ -39,7 +39,7 @@ test('dark default, saved theme choice, all destinations and phone layouts', asy
   }
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
-  await page.getByRole('button',{name:'Switch to dark mode'}).click();
+  await page.getByRole('combobox',{name:'Color theme'}).selectOption('dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   expect(errors).toEqual([]);
@@ -77,4 +77,17 @@ test('rotation pauses for interaction, organ focus and reduced motion',async({pa
   await hero.getByRole('button',{name:'Rotate model right'}).focus();
   await page.keyboard.press('Enter');
   await expect(hero.locator('#scene canvas')).toBeVisible();
+});
+
+test('Cobalt opens from a share link and persists when selected', async ({ page }) => {
+  await page.goto('/?theme=cobalt#workspace');
+  const menu = page.getByRole('combobox', { name: 'Color theme' });
+  await expect(menu).toHaveValue('cobalt');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'cobalt');
+  await menu.selectOption('dark');
+  await expect(page).toHaveURL(/theme=dark/);
+  await menu.selectOption('cobalt');
+  await page.goto('/#workspace');
+  await expect(menu).toHaveValue('cobalt');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });

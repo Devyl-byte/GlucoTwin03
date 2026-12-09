@@ -1,4 +1,6 @@
 export type OrganId = "pancreas" | "liver" | "gut" | "muscle" | "fat";
+export type BodyLayer = 'surface' | 'cutaway' | 'inner';
+export const DEFAULT_BODY_LAYER: BodyLayer = 'cutaway';
 export type ViewId = "body" | OrganId;
 
 export const ORGANS: Record<OrganId, {
