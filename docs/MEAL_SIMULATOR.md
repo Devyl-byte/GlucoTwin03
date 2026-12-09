@@ -1,11 +1,11 @@
 # Custom meal input and what-if scoring
 
-Patient workspace now starts with an editable meal form. It replaces the old read-only meal strip.
+Use the custom meal form in **Meal & score** to score a hypothetical meal for a synthetic patient.
 
 ## Use it
 
-1. Select the synthetic patient.
-2. Enter a description, for example `2 rotis with dal and a cup of curd`.
+1. Select the synthetic patient and confirm **Score at mealtime (UTC)**. The form defaults to the profile's original meal. Select another five-minute UTC time when that patient has the required CGM history.
+2. Enter a description such as `2 rotis with dal and a cup of curd`.
 3. Check the food chips. Suggestions recognize common aliases such as roti/paratha as bread and curd as dairy. Correct them manually when needed.
 4. Enter a total portion in grams, or use the 50–400 g slider. The number field accepts 1–2,000 g. Set the minutes since the previous meal.
 5. Once all nine correctly timed glucose inputs are ready, select **Simulate this meal**.
@@ -16,7 +16,7 @@ Patient workspace now starts with an editable meal form. It replaces the old rea
 
 The browser sends meal details to Spring Boot. Spring takes a snapshot of the selected synthetic health record and the exact two-hour history ending at the displayed meal baseline. It builds the same 43 inputs used by the fitted FastAPI model.
 
-Only the meal description, selected food-group indicators, total reported weight and previous-meal interval change. Medication flags and patient characteristics remain inherited from the record. An explicit total weight overrides all gram amounts in the description; it is counted as one aggregate reported-weight entry, not added a second time. Selected chips explicitly override the eight matching food-group features.
+The patient characteristics come from the synthetic profile. At the original baseline, the simulator also inherits the recorded meal's medication context. Other selected baselines use their own timed CGM history and have no medication administration carried over from that original meal. An explicit total weight overrides any weights in the description and counts as one reported-weight entry. The selected chips override the eight corresponding food-group features.
 
 Eight supported groups: rice, bread, vegetables, animal protein, fruit, dairy, noodles, roots/corn. Dal and other legumes have no dedicated feature. Chips do not provide carbohydrate grams or nutrient analysis. New meal names and portion estimates may fall outside the model's training distribution.
 
@@ -30,7 +30,7 @@ The meal simulation twin is explicitly in **MEAL WHAT-IF SCORE CONTEXT** mode. I
 
 Every valid request saves an immutable attempt in the separate `meal_simulations` H2 table: custom meal, exact patient/history/features snapshot, baseline, timestamp, input fingerprint, model version, score/status and factors. The API lists the latest 20 per patient; older attempts remain stored. The original patient JSON, recorded meal, recorded prediction journal, follow-up comparisons and existing PDF exports remain unchanged. What-if records do not count as prospective validation or food actually eaten.
 
-This is a simulator at the **fixed synthetic baseline shown on screen**, not an operational daily intake or live clinical logging service. Scoring meals at other times would require a real aligned CGM history and a separately designed/validated workflow.
+Use **Use this meal in daily record** to carry the description, baseline and saved simulation ID into a separate synthetic meal record. Supply carbohydrate there to link the meal to a physiological forecast. [Daily meal workflow](MEAL_FORECAST_FOLLOWUP.md)
 
 ## API
 
@@ -47,13 +47,15 @@ This is a simulator at the **fixed synthetic baseline shown on screen**, not an 
 
 Description: nonblank, at most 500 characters. Categories: required list, up to eight unique supported codes (an empty list is allowed). Portion: finite 1–2,000 g. Previous meal: integer 0–1,440 minutes. Invalid requests return 400 before model inference/storage. Unknown patients return 400.
 
+The optional `baselineAt` is an ISO timestamp on the five-minute UTC grid. Omit it to use the profile's original meal time. Spring checks nine unambiguous readings at 15-minute offsets from −120 through 0 minutes.
+
 Returns a simulation object with `simulationId`, `mode: meal_what_if`, `patientId`, `createdAt`, `baselineAt`, `meal`, `features`, `inputHash`, `snapshot`, `prediction`, and `note`. Missing history yields `insufficient_data`; service/model failures yield `unavailable`, with no invented score. Valid attempts with these statuses are still saved for review.
 
 `GET /api/patients/{patientId}/meal-simulations` returns the latest 20 saved attempts, newest first.
 
-The local preview server implements the same interaction but always returns an unavailable model score. Only the assembled Docker stack runs the fitted model.
+The dashboard-only preview returns an unavailable model score. To run the fitted model, start the full Compose stack or the real model and API services locally. [Local service startup](TWIN_INTEGRATION.md#foreground-local-startup-when-docker-cannot-build)
 
-## Verification completed on 3 November
+## Historical verification on 3 November 2026
 
 - All 27 Java tests passed, including five new custom-meal integration tests for exact feature overrides, immutable separate storage, input validation, missing history, model failure and exclusion of post-meal readings.
 - Five browser tests passed: three new meal-form checks and two existing workspace checks. They covered editable fields, food suggestions, request payloads, unavailable/error states, clearing stale scores, per-patient isolation, saved attempts, the labeled 3D aura and mobile layout.

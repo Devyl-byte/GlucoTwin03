@@ -2,17 +2,17 @@
 
 The routes below match the implemented local prototype. The FastAPI model service remains internal to the Compose network.
 
-## Meal and nutrition endpoints
+## Custom meal scoring and food catalog
 
-The custom-meal POST also accepts `baselineAt` on the UTC five-minute grid. `GET /api/foods` lists the offline USDA catalog. A daily meal POST accepts optional `ingredients` entries with `foodId` and edible `grams`. The returned `carbEstimate` describes its component foods, catalog estimate, and final entered grams. See [daily meal endpoints](MEAL_FORECAST_FOLLOWUP.md) and [research workflow](PATIENT_WEEK_AND_COHORTS.md).
+| Method | Path | Behavior |
+|---|---|---|
+| POST | `/api/patients/{id}/meal-simulations` | Run the event classifier for a hypothetical meal and save its input snapshot and result in H2 |
+| GET | `/api/patients/{id}/meal-simulations` | List the 20 most recent attempts for this patient |
+| GET | `/api/foods` | List the bundled USDA foods with carbohydrate per 100 g and source links |
 
-## Original custom meal what-if input (3 November)
+The scoring request accepts `description`, `categories`, `portionGrams`, `minutesSincePreviousMeal` and an optional ISO timestamp `baselineAt`. Omit `baselineAt` to use the profile's original mealtime. A supplied timestamp must lie on the five-minute UTC grid. The classifier needs the nine exact 15-minute offsets through that time. Missing or conflicting slots produce a saved `insufficient_data` result. Custom simulations use a separate table from the original-meal journal. [Meal simulator schema and validation](MEAL_SIMULATOR.md#api)
 
-`POST /api/patients/{id}/meal-simulations` accepts `description`, `categories`, `portionGrams` and `minutesSincePreviousMeal`. It runs the fitted model on a new meal with the fixed synthetic baseline/history, then saves an immutable simulation in its own H2 table. It does not replace the original recorded meal or its journal. `GET` on the same route lists the latest 20 simulations for that patient.
-
-See [Meal simulator](MEAL_SIMULATOR.md) for the request/response schema, validation limits, exact feature overrides, score-context 3D behavior and the distinction between a what-if and an actual intake log.
-
-For the modular handoff, `contracts/v1.json` freezes the shared fields and feature order. Independent development ports and preview routes are documented in `MODULE_PLAN.md`; the dashboard preview always returns an unavailable/null score. Final service-to-service acceptance is scheduled for 2 November.
+The shared model contract is recorded in [contracts/v1.json](../contracts/v1.json). The assembled stack was verified in the [2 November acceptance run](MVP_ACCEPTANCE.md).
 
 ## CGM ingestion (Spring Boot)
 
@@ -61,7 +61,7 @@ The numeric values above are examples, not a promised prediction for the demo pa
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/api/patients` | Enabled synthetic scenarios (`patientId`, `displayName`) |
+| GET | `/api/patients` | Synthetic scenarios `DEMO-001`, `DEMO-002` and `WEEK-001` (`patientId`, `displayName`) |
 | GET | `/api/patients/{id}` | Static record + latest fused state |
 | GET | `/api/patients/{id}/cgm` | Recent readings |
 | POST | `/api/patients/{id}/refresh` | Triggers a prediction |
@@ -73,7 +73,7 @@ The numeric values above are examples, not a promised prediction for the demo pa
 { "status": "unavailable", "reason": "ml_service_unreachable" }
 ```
 
-The dashboard must show a clear “score unavailable” message and the safety banner.
+The dashboard displays an unavailable score state when model inference fails.
 
 ## Additive research workflow contract
 
@@ -95,10 +95,25 @@ Outcome fields include `status`, `expectedSamples:8`, `receivedSamples`, `comple
 
 A positive valid sample can establish an observed event with partial coverage. A nonpositive incomplete/conflicted window remains unknown. Eight expected samples do not establish continuous coverage. Prediction comparison is withheld for unavailable scores, unknown outcomes, retrospective receipt timing or changed inputs. Review state is `awaiting_review` or `reviewed`; reviews have `recordedAt`, `action`, `note`, without verified staff identity.
 
-Replay response: `{"synthetic":true,"stage":"complete","accepted":8,"duplicates":0,"modelScored":false}`. Repeated stages retain stable event IDs, report duplicates, and do not erase prior observations. The synthetic timeline is shared from `follow_up_synthetic.json`. Missing saved attempt returns 409; invalid action/stage/note returns 400. Public application input remains synthetic-only. See `WORKFLOW_GUIDE.md` for examples and limitations.
+Replay response: `{"synthetic":true,"stage":"complete","accepted":8,"duplicates":0,"modelScored":false}`. Repeated stages retain stable event IDs, report duplicates, and do not erase prior observations. The synthetic timeline is shared from `follow_up_synthetic.json`. This replay applies to `DEMO-001` and `DEMO-002`. A missing saved attempt or a replay request for `WEEK-001` returns 409. Invalid action, stage or note returns 400. Public application input remains synthetic-only. [Journal examples](WORKFLOW_GUIDE.md)
 
 
 
-## Physiological twin extension
+## Daily meals and physiological forecasts
 
-The separate six-state twin API, persisted context/forecast records, calibration gates and browser flow are documented in [Twin integration](TWIN_INTEGRATION.md). This extension does not change the existing meal-classifier contract.
+The paths below are relative to `/api/patients/{id}/twin`.
+
+| Method | Path | Behavior |
+|---|---|---|
+| GET | `/meals` | List the patient's saved meals by descending meal time |
+| POST | `/meals` | Save a planned or recorded synthetic meal with request-ID deduplication |
+| GET | `/context` | List the patient's timestamped meal and activity context |
+| POST | `/context` | Add context. Identical submissions are idempotent. |
+| GET | `/forecasts` | List the latest 20 saved physiological forecasts |
+| POST | `/forecasts` | Simulate and save a forecast. A supplied `mealId` must match the patient's saved meal, origin and scenario inputs. |
+| GET | `/forecasts/{forecastId}` | Return the exact saved input snapshot and forecast |
+| GET | `/forecasts/{forecastId}/comparison` | Return current observations and comparison eligibility at +30, +60 and +120 minutes |
+
+A meal request supplies `carbsGrams` directly and may include `ingredients` with `foodId` and edible `grams`. When supplied, Spring uses the bundled catalog to return `carbEstimate` with component foods, the estimated total and the entered total. The entered grams are used for the linked forecast. [Meal request examples and comparison rules](MEAL_FORECAST_FOLLOWUP.md)
+
+An unavailable physiological result has no successful forecast record. FastAPI exposes the internal `POST /twin/forecast` endpoint. [Model and API details](TWIN_INTEGRATION.md#apis)

@@ -5,10 +5,11 @@ Implemented 17 November 2026. Synthetic demo patients only.
 ## Use the connected workflow
 
 1. In **Meal & score**, simulate a custom meal. **Use this meal in daily record**
-   transfers the description, original baseline timestamp and saved score ID.
-2. Enter **carbohydrate grams** explicitly. Food portion grams are never converted
-   into carbohydrate. Choose planned/hypothetical or recorded synthetic meal.
-   You can also create a daily record without a classifier score.
+   transfers the description, selected baseline timestamp and saved score ID.
+2. Enter **Meal carbohydrate (g)** directly or use **Estimate carbohydrate from ingredients**
+   with selected USDA foods and edible weights. Review the estimate before saving.
+   Choose planned/hypothetical or recorded synthetic meal. A daily record can
+   also be created without a classifier score.
 3. Save the record. Each meal has an immutable ID and UTC timestamp on the
    five-minute grid. The date filter supports multiple meals and multiple days.
    Retrying unchanged fields uses the same request ID and does not duplicate a meal.
@@ -74,7 +75,11 @@ Example meal request:
 }
 ```
 
-Carbohydrate is 0–200 g; absorption fraction is 0–1. Description is required and
+With the optional `ingredients` array, each item supplies `foodId` from
+`GET /api/foods` and edible `grams`. The response records the estimate and the
+entered `carbsGrams`. The forecast uses the entered value.
+
+Carbohydrate is 0–200 g and absorption fraction is 0–1. Description is required and
 limited to 500 characters. Duplicate recorded meals at the same timestamp conflict;
 they are not silently merged. A source simulation must belong to the same patient.
 

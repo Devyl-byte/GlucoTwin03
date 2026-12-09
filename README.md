@@ -2,15 +2,15 @@
 
 > **Research prototype under construction.** Demo inputs are synthetic. The included research model is uncalibrated and not clinically validated. No diagnosis, dosing, or emergency use.
 
-GlucoTwin fuses a static synthetic health record with a replayed glucose timeline and scores one defined post-meal event over the next **120 minutes**. The dashboard is intended for a doctor-facing research demonstration.
+GlucoTwin combines a synthetic health record, replayed CGM readings and meal details in a doctor-facing research workspace. It produces a **120-minute event score**, can simulate a separate **glucose curve**, and lets you reopen a saved forecast to review later readings.
 
 Our work has two product phases: **Phase 1 - working research prototype** and **Phase 2 - simulated future vision**. Start with [Our Two Phases](docs/PROJECT_PHASES.md) and use the [Phase Checklist](docs/PHASE_CHECKLIST.md) to keep working features, pending assembly and mocked future capabilities clear.
 
 **3 November interface update:** the supplied interactive anatomy hero is the first landing section. The existing patient workspace, Evidence and Future lab now share its design and procedural 3D model. See [UI integration](docs/UI_INTEGRATION_2026-11-03.md) for source files, data boundaries and verification.
 
-**Custom meal input:** Patient workspace now has an editable description, food-group chips, portion controls and fitted-model what-if scoring. Attempts persist separately in H2 and can be reopened. The 3D twin marks the returned score without inventing a glucose curve. See [Meal simulator](docs/MEAL_SIMULATOR.md) for the original what-if interface. The current form also supports scoring at a selected synthetic mealtime.
+**Custom meal input:** Patient workspace accepts a meal description, food groups, portion weight and a selected UTC mealtime for fitted-model what-if scoring. Attempts persist separately in H2 and can be reopened. The optional 3D view marks the returned score. [Meal simulator](docs/MEAL_SIMULATOR.md)
 
-**Visual twin demo:** Future lab includes a fictional falling-trend clock, unusual-reading display rules and five scripted scenarios. The body also has separate saved-score and medication-context markers. These additions are not validated low-glucose or treatment forecasts; see [Visual twin and projection](docs/VISUAL_TWIN_AND_PROJECTION.md).
+**Visual twin demo:** Patient workspace includes five optional scripted scenarios, unusual-reading display rules and a fictional falling-trend clock. The body also has separate saved-score and medication-context markers. These additions are not validated low-glucose or treatment forecasts; see [Visual twin and projection](docs/VISUAL_TWIN_AND_PROJECTION.md).
 
 **2 November update:** the assembled Docker stack was verified and both synthetic patients return actual fitted-model scores. Phase 1 now includes a readiness-guided flow, strict event identity checks, clearer connection handling and optional 3D overlay motion. See [Phase 1 Strengthening](docs/PHASE1_STRENGTHENING.md) for verified results and remaining acceptance checks.
 
@@ -74,9 +74,9 @@ The [post-meal research workflow](docs/WORKFLOW_GUIDE.md) adds a two-patient wor
 
 The model artifact hash matches the hash in its metadata. The FastAPI inference service and Spring feature builder use the recorded 43-feature schema and the fitted preprocessing pipeline; this is a deterministic research-demo path, not clinical validation. The participant-level processed research tables were **not** copied into this workspace; keep them out of the public demo and Git.
 
-## Model evidence
+## Event classifier evidence
 
-Test set: 493 meals from a patient-level split.
+The event classifier was tested on 493 meals from a patient-level split.
 
 | Metric | Model | Baseline |
 |---|---:|---:|
@@ -109,6 +109,10 @@ Open [Patient workspace](http://localhost:3000/#workspace) to log a meal and sco
 | [Data Dictionary](docs/DATA_DICTIONARY.md) | Synthetic patient and CGM schema |
 | [Feature Dictionary](docs/FEATURE_DICTIONARY.md) | Exact 43 model inputs |
 | [API Contract](docs/API_CONTRACT.md) | Implemented service interfaces |
+| [Connected Workspace](docs/CONNECTED_WORKSPACE.md) | Meal, glucose and follow-up steps |
+| [Meal Forecast Follow-up](docs/MEAL_FORECAST_FOLLOWUP.md) | Daily meal records, saved forecasts and comparison eligibility |
+| [Patient Week and Cohorts](docs/PATIENT_WEEK_AND_COHORTS.md) | Seven-day replay, USDA catalog and independent cohort methods |
+| [Forecast Benchmark](docs/TWIN_FORECAST_BENCHMARK.md) | Continuous glucose forecast errors by cohort and horizon |
 | [Model Card](docs/MODEL_CARD.md) | Training, metrics, and limits |
 | [Shanghai baseline report](docs/SHANGHAI_BASELINE_MODEL.md) | Model evidence and interpretation |
 | [Data preparation pipeline](docs/SHANGHAI_T2DM_PIPELINE.md) | Research data processing notes |
