@@ -127,7 +127,7 @@ test('open an organ directly from the workspace and inspect it on a phone', asyn
   const stage = page.getByTestId('anatomy-stage');
   await expect(stage).toHaveAttribute('data-status','ready',{timeout:20000});
   const organs = page.getByLabel('Viewing structure');
-  const isolate = page.getByRole('button', {name:'Isolate structure'});
+  const isolate = page.locator('.atlas-isolate');
   const layers = page.getByRole('group', {name:'Body layers'});
   await expect(layers.getByRole('button', {name:'Cutaway'})).toHaveAttribute('aria-pressed','true');
   await layers.getByRole('button', {name:'Surface',exact:true}).click();
@@ -138,6 +138,15 @@ test('open an organ directly from the workspace and inspect it on a phone', asyn
   await expect(isolate).toHaveAttribute('aria-pressed','true');
   await expect(stage.locator('.twin-view-label')).toHaveText(/Pancreas.*isolated/);
   await expect(stage).toHaveAttribute('data-layer','organ');
+  const viewer = page.getByRole('dialog', {name:'3D anatomy viewer'});
+  await page.getByRole('button', {name:'Expand anatomy viewer'}).click();
+  await expect(viewer).toHaveJSProperty('open', true);
+  expect(await viewer.evaluate(el => el.matches(':modal'))).toBe(true);
+  await stage.locator('canvas').focus();
+  await page.keyboard.press('Escape');
+  expect(await viewer.evaluate(el => el.matches(':modal'))).toBe(false);
+  await expect(page.getByRole('button', {name:'Expand anatomy viewer'})).toBeFocused();
+  await expect(stage).toHaveAttribute('data-isolated','true');
   await expect(page.locator('.atlas-figure .twin-signal-key')).toHaveCount(0);
   await organs.selectOption('liver');
   await expect(stage.locator('.twin-view-label')).toHaveText(/Liver.*isolated/);

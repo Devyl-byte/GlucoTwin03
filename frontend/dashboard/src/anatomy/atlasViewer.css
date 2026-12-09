@@ -1,105 +1,115 @@
-/* The patient stays on a clear studio backdrop. Readings and controls have
-   their own space, including when the viewer is nested in a narrow case card. */
 .atlas-figure {
-  --atlas-edge: #33474b;
-  --atlas-ink: #eef4f1;
-  --atlas-subtle: #b3c6c5;
-  --atlas-chrome: #142528;
-  --atlas-stage: radial-gradient(ellipse at 40% 33%, #435958 0%, #263b3e 46%, #122326 100%);
+  --atlas-paper: #122528;
+  --atlas-soft: #203437;
+  --atlas-edge: #395154;
+  --atlas-ink: #f1f7f5;
+  --atlas-subtle: #bfd1ce;
+  --atlas-accent: #9ce0d4;
+  --atlas-active-ink: #102f30;
+  --atlas-stage: radial-gradient(ellipse at 38% 32%, #425956 0%, #263d40 52%, #172c30);
+  box-sizing: border-box;
+  position: static;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0;
   border: 1px solid var(--atlas-edge);
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--atlas-chrome);
+  border-radius: 16px;
+  overflow: clip;
+  background: var(--atlas-paper);
   color: var(--atlas-ink);
 }
 :root[data-palette=light] .atlas-figure {
-  --atlas-edge: #c5cdc8;
-  --atlas-ink: #223938;
-  --atlas-subtle: #475e58;
-  --atlas-chrome: #f2f4ef;
-  --atlas-stage: radial-gradient(ellipse at 42% 32%, #f6f2e9, #d6ded7 63%, #b3c2bd);
+  --atlas-paper: #fcfdfb;
+  --atlas-soft: #edf3ef;
+  --atlas-edge: #c9d7d2;
+  --atlas-ink: #173335;
+  --atlas-subtle: #4b6361;
+  --atlas-accent: #195c5d;
+  --atlas-active-ink: #fff;
+  --atlas-stage: radial-gradient(ellipse at 40% 32%, #f2f2e9 0%, #d9e4de 58%, #bdcdc6);
 }
+.atlas-heading, .atlas-heading button, .atlas-select, .atlas-bearing, .atlas-tools button { display: flex; align-items: center; }
+.atlas-heading { justify-content: space-between; gap: 8px; padding: 12px 14px 5px; }
+.atlas-structure { min-width: 0; max-width: 100%; }
+.atlas-structure > span:first-child { display: block; color: var(--atlas-subtle); font-size: .79rem; font-weight: 550; line-height: 1.25; }
+.atlas-select { position: relative; width: fit-content; max-width: 100%; }
+.atlas-select select {
+  display: block; appearance: none; min-height: 44px; max-width: 100%; width: auto;
+  field-sizing: content; padding: 1px 26px 1px 0; margin: 0;
+  border: 0; border-radius: 4px; background: transparent; color: var(--atlas-ink);
+  font: inherit; font-size: clamp(1.07rem, 4.8vw, 1.35rem); font-weight: 650; letter-spacing: -.035em; cursor: pointer;
+}
+.atlas-select > svg { position: absolute; right: 2px; width: 16px; pointer-events: none; }
+.atlas-select option { color: var(--atlas-ink); background: var(--atlas-paper); }
+.atlas-heading .atlas-expand, .atlas-isolate {
+  min-height: 44px; min-width: 44px; justify-content: center; gap: 6px; padding: 0 10px;
+  border: 1px solid var(--atlas-edge); border-radius: 9px;
+  background: var(--atlas-paper); color: var(--atlas-ink);
+  font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer;
+}
+.atlas-expand svg { width: 16px; }
+.atlas-layer-picker {
+  display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 4px;
+  padding: 3px; margin: 0 12px 10px; border-radius: 10px; background: var(--atlas-soft);
+}
+.atlas-layer-picker button {
+  min-height: 44px; min-width: 0; padding: 3px; border: 1px solid transparent; border-radius: 7px;
+  background: transparent; color: var(--atlas-subtle); font: inherit; font-size: .84rem; line-height: 1.2; font-weight: 600; cursor: pointer;
+}
+.atlas-layer-picker button[aria-pressed=true] { color: var(--atlas-active-ink); background: var(--atlas-accent); font-weight: 700; }
+.atlas-figure :is(select, button):focus-visible { outline: 2px solid var(--atlas-accent); outline-offset: 1px; }
 :root[data-palette] .motion-dashboard .atlas-figure .twin-stage[data-status=ready] {
-  height: clamp(425px, 54svh, 620px);
-  border: 0;
-  border-radius: 0;
+  height: clamp(360px, 52svh, 580px); min-height: 0;
+  border: 0; border-block: 1px solid var(--atlas-edge); border-radius: 0;
   background: var(--atlas-stage);
 }
 .motion-dashboard .atlas-figure .twin-stage::after { content: none; }
-:root[data-palette] .motion-dashboard .atlas-figure .twin-stage .twin-view-label,
-.atlas-bearing {
-  position: absolute;
-  top: 12px;
-  z-index: 1;
-  padding: 4px 7px;
-  border: 0;
-  border-radius: 4px;
-  background: var(--atlas-chrome);
-  color: var(--atlas-ink);
-  font-size: 12px;
-  line-height: 1.35;
-  font-weight: 600;
-  letter-spacing: 0;
-  pointer-events: none;
+.atlas-figure .twin-stage .twin-view-label { display: none; }
+.atlas-figure .atlas-bearing, .atlas-figure .atlas-isolate {
+  position: absolute; right: 10px; z-index: 2; border: 1px solid var(--atlas-edge);
+  background: var(--atlas-paper); color: var(--atlas-ink);
+  border-radius: 8px;
 }
-:root[data-palette] .motion-dashboard .atlas-figure .twin-stage .twin-view-label { left: 12px; }
-.atlas-bearing { right: 12px; color: var(--atlas-subtle); }
-.atlas-layer-picker {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.18fr;
-  gap: 6px;
-  padding: 8px;
-  border-top: 1px solid var(--atlas-edge);
-}
-.atlas-layer-picker button {
-  min-height: 44px;
-  padding: 5px 3px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--atlas-subtle);
-  font: inherit;
-  font-size: .85rem;
-  font-weight: 600;
-  line-height: 1.15;
-  cursor: pointer;
-}
-.atlas-layer-picker button:hover { border-color: var(--atlas-edge); color: var(--atlas-ink); }
-.atlas-layer-picker button[aria-pressed=true] {
-  background: var(--atlas-ink);
-  color: var(--atlas-chrome);
-  box-shadow: inset 0 -2px 0 #58a79b;
-}
-.atlas-layer-picker button:focus-visible { outline: 2px solid var(--atlas-ink); outline-offset: 1px; }
+.atlas-bearing { top: 10px; gap: 5px; padding: 5px 8px; font-size: .76rem; font-weight: 600; line-height: 1.25; pointer-events: none; }
+.atlas-bearing svg { width: 14px; height: 14px; }
+.atlas-figure .atlas-isolate { bottom: 10px; }
+.atlas-isolate:disabled { display: none; }
+.atlas-isolate[aria-pressed=true] { color: var(--atlas-active-ink); background: var(--atlas-accent); }
 :root[data-palette] .motion-dashboard .atlas-figure > .twin-signal-key {
-  position: static;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 18px;
-  max-width: none;
-  padding: 11px 14px;
-  border: 0;
-  border-top: 1px solid var(--atlas-edge);
-  border-radius: 0;
-  background: var(--atlas-chrome);
+  position: static; display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap; max-width: none; margin: 0; padding: 10px 14px;
+  border: 0; border-bottom: 1px solid var(--atlas-edge); border-radius: 0; background: var(--atlas-paper);
 }
-:root[data-palette] .motion-dashboard .atlas-figure > .twin-signal-key strong {
-  color: var(--atlas-ink) !important;
-  font-size: .83rem;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
+:root[data-palette] .motion-dashboard .atlas-figure > .twin-signal-key strong { color: var(--atlas-ink) !important; font-size: .86rem; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+:root[data-palette] .motion-dashboard .atlas-figure > .twin-signal-key span { color: var(--atlas-subtle); margin: 0; font-size: .8rem; line-height: 1.4; }
+:root[data-palette] .motion-dashboard .atlas-figure .twin-signal-key .atlas-reading { font-size: 1.45rem; font-weight: 650; letter-spacing: -.035em; line-height: 1.15; }
+.atlas-reading small { font-size: .8rem; font-weight: 550; letter-spacing: 0; }
+.atlas-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 7px 8px; }
+.atlas-tools button { min-height: 48px; min-width: 0; flex-direction: column; gap: 4px; justify-content: center; padding: 3px 0; border: 0; border-radius: 6px; background: transparent; color: var(--atlas-ink); font: inherit; font-size: .75rem; line-height: 1.2; cursor: pointer; }
+.atlas-tools button:disabled { opacity: .45; }
+@media (hover:hover) {
+  .atlas-heading button:hover, .atlas-tools button:enabled:hover, .atlas-layer-picker button[aria-pressed=false]:hover { background: var(--atlas-soft); color: var(--atlas-ink); }
 }
-:root[data-palette] .motion-dashboard .atlas-figure > .twin-signal-key span {
-  margin: 0;
-  color: var(--atlas-subtle);
-  font-size: .78rem;
-  line-height: 1.4;
+.atlas-figure:modal {
+  position: fixed; inset: 0; margin: auto; display: flex; flex-direction: column;
+  width: min(100%, 760px); height: min(100dvh, 940px); max-height: 100dvh; overflow: auto; overscroll-behavior: contain;
 }
+.atlas-figure::backdrop { background: rgb(11 25 29 / 72%); }
+:root[data-palette] .motion-dashboard .atlas-figure:modal .twin-stage[data-status=ready] { flex: 1 0 180px; height: auto; }
+.atlas-figure:modal > :not(.twin-stage) { flex: none; }
 @media (max-width:600px) {
-  :root[data-palette] .motion-dashboard .atlas-figure .twin-stage[data-status=ready] { height: clamp(372px, 53svh, 465px); }
+  .motion-dashboard .cockpit-person:has(#patient-twin[open]) { padding-inline: 0; }
+  .motion-dashboard .cockpit-person:has(#patient-twin[open]) > :not(#patient-twin) { margin-inline: 12px; }
+  .motion-dashboard .cockpit-person #patient-twin[open] { padding-inline: 0; border-inline: 0; }
+  .motion-dashboard #patient-twin .anatomy-compact { padding-inline: 0; border-inline: 0; }
+  .motion-dashboard #patient-twin .anatomy-compact .anatomy-layout, .motion-dashboard #patient-twin .anatomy-compact .twin-viewer { padding-inline: 0; }
+  :root[data-palette] .motion-dashboard .atlas-figure .twin-stage[data-status=ready] { height: clamp(315px, 45svh, 410px); }
+  .atlas-figure:modal { border-radius: 0; border: 0; margin: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
 }
+@media (max-width:355px) { .atlas-expand span { display: none; } .atlas-tools { gap: 4px; } }
 @media (max-height:500px) and (orientation:landscape) {
-  :root[data-palette] .motion-dashboard .atlas-figure .twin-stage[data-status=ready] { height: 75svh; min-height: 250px; }
+  :root[data-palette] .motion-dashboard .atlas-figure .twin-stage[data-status=ready] { height: 73svh; min-height: 180px; }
 }

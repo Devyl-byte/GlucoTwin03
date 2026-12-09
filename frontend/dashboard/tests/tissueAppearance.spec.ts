@@ -32,5 +32,6 @@ test('natural anatomy can be inspected independently of the glucose overlay', as
   await page.setViewportSize({ width: 400, height: 860 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await overlay.check();
-  await expect(page.locator('.twin-signal-key')).toContainText('mg/dL · selected glucose');
+  await expect(page.locator('.atlas-reading-label')).toHaveText('Selected glucose');
+  await expect(page.locator('.atlas-reading')).toContainText('mg/dL');
 });

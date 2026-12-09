@@ -310,10 +310,7 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
     const target = id === 'body' ? new THREE.Vector3(0, BODY_CENTER*3.1-2.73, 0) : new THREE.Vector3(...centers[id]);
     const bounds = isolated && id !== 'body' ? tissueBounds.get(id) : undefined;
     if (bounds) target.copy(bounds.center);
-    const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
-    const limitingAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
-    const distance = bounds ? Math.max(.35, 1.2 * bounds.radius / Math.sin(limitingAngle))
-      : id === 'body' ? overviewDistance() : ORGANS[id].distance;
+    const distance = fitDistance(id, bounds);
     controls.minDistance = isolated ? .25 : 1.85;
     const angle = id === 'body' ? .28 : 0;
     animateTo(target.clone().add(new THREE.Vector3(distance*Math.sin(angle), .10, distance*Math.cos(angle))), target, instant);
@@ -367,6 +364,7 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
     render();
   }
   function keyboard(event: KeyboardEvent) {
+    if (event.key === 'Escape' && canvas.closest('dialog:modal')) return;
     if (event.key === '+' || event.key === '=') { event.preventDefault(); zoom('in', true); }
     if (event.key === '-') { event.preventDefault(); zoom('out', true); }
     if (event.key.toLowerCase() === 'r' || event.key === 'Escape') { event.preventDefault(); callbacks.onPick('body'); focus('body', true); }
@@ -383,16 +381,28 @@ export async function createAnatomyScene(host: HTMLDivElement, canvas: HTMLCanva
   function interrupt() { cameraTween?.kill(); transitioning = false; }
   function contextLost(event: Event) { event.preventDefault(); signalMoving = false; cancelAnimationFrame(signalFrame); cameraTween?.kill(); callbacks.onFailure(); }
   function overviewDistance() {
-    // Keep the larger neck-to-knees silhouette inside narrow as well as wide canvases.
+    // Fit the reference body on narrow canvases too.
     return Math.max(7.65, 1.24 / (Math.tan(THREE.MathUtils.degToRad(18))*Math.max(.4,camera.aspect)));
   }
+  function fitDistance(id: ViewId, bounds?: THREE.Sphere) {
+    if (!bounds) return id === 'body' ? overviewDistance() : ORGANS[id].distance;
+    const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+    const limitingAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
+    return Math.max(.35, 1.2 * bounds.radius / Math.sin(limitingAngle));
+  }
+  let framed = false;
   function resize() {
     const width = host.clientWidth; const height = host.clientHeight;
     if (!width || !height) return;
+    const bounds = isolated && active !== 'body' ? tissueBounds.get(active) : undefined;
+    const oldFit = fitDistance(active, bounds);
     camera.aspect = width / height;
     camera.updateProjectionMatrix(); renderer.setSize(width, height, false);
-    if (active === 'body' || isolated) focus(active, true);
-    else render();
+    if (!framed) { framed = true; focus(active, true); return; }
+    // Keep the clinician's angle and relative zoom when the viewer expands.
+    const offset = camera.position.clone().sub(controls.target);
+    camera.position.copy(controls.target).addScaledVector(offset, fitDistance(active, bounds) / oldFit);
+    render();
   }
   const observer = new ResizeObserver(resize);
   observer.observe(host);
