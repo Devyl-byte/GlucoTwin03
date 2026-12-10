@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 import hashlib
 import json
 import os
@@ -38,7 +39,15 @@ FEATURE_NAMES = [
 
 MODEL_PATH = Path(os.getenv("MODEL_PATH", "/app/artifacts/logistic_regression.joblib"))
 METADATA_PATH = Path(os.getenv("MODEL_METADATA_PATH", "/app/artifacts/model_metadata.json"))
-app = FastAPI(title="GlucoTwin research model service", version="0.1.0")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    load_model()
+    yield
+
+
+app = FastAPI(title="GlucoTwin research model service", version="0.1.0", lifespan=lifespan)
 
 
 @app.post("/twin/forecast")
@@ -66,16 +75,22 @@ async def request_validation_error(request: Request, exc: RequestValidationError
     return JSONResponse(status_code=422, content={"detail": errors})
 
 
-@app.on_event("startup")
 def load_model() -> None:
     global model, metadata, load_error
     try:
-        metadata = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
+        candidate_metadata = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
+        if not isinstance(candidate_metadata, dict):
+            raise ValueError("model metadata must be a JSON object")
+        version = candidate_metadata.get("modelVersion")
+        if not isinstance(version, str) or not version.strip():
+            raise ValueError("model metadata needs a modelVersion")
+        if candidate_metadata.get("decision_threshold", 0.5) != 0.5:
+            raise ValueError("model decision threshold must be 0.5")
         actual_hash = hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()
-        expected_hash = str(metadata.get("artifactSha256", "")).lower()
+        expected_hash = str(candidate_metadata.get("artifactSha256", "")).lower()
         if not expected_hash or actual_hash.lower() != expected_hash:
             raise ValueError("model artifact SHA-256 does not match metadata")
-        expected_version = str(metadata.get("trainingRun", {}).get("scikitLearnVersion", ""))
+        expected_version = str(candidate_metadata.get("trainingRun", {}).get("scikitLearnVersion", ""))
         if expected_version and sklearn.__version__ != expected_version:
             raise ValueError(f"scikit-learn version mismatch: expected {expected_version}, got {sklearn.__version__}")
         candidate = joblib.load(MODEL_PATH)
@@ -87,9 +102,11 @@ def load_model() -> None:
         if not all(name in steps for name in ("imputer", "scaler", "classifier")):
             raise ValueError("model artifact does not contain the expected preprocessing pipeline")
         model = candidate
+        metadata = candidate_metadata
         load_error = None
     except Exception as exc:
         model = None
+        metadata = {}
         load_error = str(exc)
 
 

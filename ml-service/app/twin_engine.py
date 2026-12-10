@@ -54,7 +54,8 @@ class TwinRequest(StrictModel):
             raise ValueError("Readings must have unique increasing timestamps")
         if any(t > self.origin for t in times) or any(c.observedAt > self.origin for c in self.context):
             raise ValueError("Future observations cannot enter a forecast")
-        if times and (self.origin-times[0]).total_seconds() > 14*86400:
+        window = timedelta(days=14)
+        if (times and self.origin - times[0] > window) or any(self.origin - c.observedAt > window for c in self.context):
             raise ValueError("Use at most 14 days of history")
         if any((self.origin-t).total_seconds() % 300 for t in times):
             raise ValueError("Reading timestamps must align to a five-minute grid")
@@ -144,8 +145,11 @@ def fit_parameters(p, end, reference, mu, sd, start=0):
             predicted[:,k]=state[:,0]
             state=M.step(state,th,reference,activity[:,k])
         return np.r_[((predicted-y)/8)[mask], (logth-mu)/sd]
-    fit=least_squares(residual,mu,loss="soft_l1",f_scale=2,max_nfev=80,
-                      bounds=(np.log([1e-5,.001,.01]),np.log([.002,.05,.12])))
+    bounds = (np.log([1e-5, .001, .01]), np.log([.002, .05, .12]))
+    # Keep the original prior in the residual. Only the solver's starting point
+    # must lie inside the permitted parameter range.
+    initial = np.clip(mu, *bounds)
+    fit = least_squares(residual, initial, loss="soft_l1", f_scale=2, max_nfev=80, bounds=bounds)
     if not fit.success:
         return np.exp(mu), np.diag(sd**2), False
     return np.exp(fit.x),np.linalg.inv(fit.jac.T@fit.jac+1e-6*np.eye(3)),True

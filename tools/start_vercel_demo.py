@@ -79,6 +79,8 @@ def main():
             [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000", "--no-access-log"],
             cwd="/app/model", env=model_env,
         ))
+        if stopping:
+            return 0
         processes.append(subprocess.Popen([
             "java", "-XX:MaxRAMPercentage=45", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/fusion-api.jar",
             "--server.address=0.0.0.0", f"--server.port={os.environ.get('PORT', '80')}",
@@ -87,12 +89,13 @@ def main():
             time.sleep(0.25)
         return 0 if stopping else 1
     finally:
+        deadline = time.monotonic() + 8
         for process in processes:
             if process.poll() is None:
                 process.terminate()
         for process in processes:
             try:
-                process.wait(timeout=8)
+                process.wait(timeout=max(0, deadline - time.monotonic()))
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()

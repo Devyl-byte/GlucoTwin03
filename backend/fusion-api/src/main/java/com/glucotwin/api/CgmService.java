@@ -1,5 +1,6 @@
 package com.glucotwin.api;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -11,11 +12,13 @@ public class CgmService {
     private final CgmReadingRepository repository;
     private final DemoPatientService demo;
     private final DemoSession sessions;
+    private final Clock clock;
 
-    public CgmService(CgmReadingRepository repository, DemoPatientService demo, DemoSession sessions) {
+    public CgmService(CgmReadingRepository repository, DemoPatientService demo, DemoSession sessions, Clock clock) {
         this.repository = repository;
         this.demo = demo;
         this.sessions = sessions;
+        this.clock = clock;
     }
 
     public CgmIngestResponse ingest(CgmEventRequest request) {
@@ -36,7 +39,7 @@ public class CgmService {
         try {
             // saveAndFlush owns its transaction. A racing duplicate can roll back
             // there without poisoning an outer transaction after we return 202.
-            repository.saveAndFlush(new CgmReading(eventKey, patientKey, request.observedAt(), request.glucoseMgDl(), request.source()));
+            repository.saveAndFlush(new CgmReading(eventKey, patientKey, request.observedAt(), request.glucoseMgDl(), request.source(), clock.instant()));
             return new CgmIngestResponse("accepted", request.eventId());
         } catch (DataIntegrityViolationException duplicateRace) {
             var winner = repository.findByEventId(eventKey);

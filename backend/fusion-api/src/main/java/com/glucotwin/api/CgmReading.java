@@ -29,12 +29,16 @@ public class CgmReading {
     protected CgmReading() {}
 
     public CgmReading(String eventId, String patientId, Instant observedAt, double glucoseMgDl, String source) {
+        this(eventId, patientId, observedAt, glucoseMgDl, source, Instant.now());
+    }
+
+    CgmReading(String eventId, String patientId, Instant observedAt, double glucoseMgDl, String source, Instant receivedAt) {
         this.eventId = eventId;
         this.patientId = patientId;
         this.observedAt = observedAt;
         this.glucoseMgDl = glucoseMgDl;
         this.source = source;
-        this.receivedAt = Instant.now();
+        this.receivedAt = receivedAt;
     }
 
     public Long getId() { return id; }

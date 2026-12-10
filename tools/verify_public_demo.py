@@ -51,6 +51,8 @@ def main():
     assert reviewed["outcome"]["observedMaxMgDl"] == 161
     assert reviewed["reviewState"] == "reviewed"
     assert reviewed["inputHash"] == saved["inputHash"]
+    assert reviewed["inputChanged"] is False
+    assert reviewed["outcome"]["predictionMatched"] is True
     assert len(request(second, patient + "/cgm")) == 9
     assert request(second, "/worklist")[0]["reviewState"] == "awaiting_review"
 

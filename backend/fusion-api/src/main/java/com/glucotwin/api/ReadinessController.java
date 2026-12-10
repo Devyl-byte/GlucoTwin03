@@ -27,7 +27,8 @@ public class ReadinessController {
 
     @GetMapping("/api/patients/{id}/readiness")
     public Readiness readiness(@PathVariable String id) {
-        var history = journal.history(id); // validates patient before any model call
+        var readings = cgm.readings(id);
+        var history = journal.history(readings);
         var issues = journal.quality(history);
         var slots = new ArrayList<Slot>();
         for (int minute = 120; minute >= 0; minute -= 15) {
@@ -36,13 +37,13 @@ public class ReadinessController {
             boolean valid = values.size() == 1 && Double.isFinite(values.getFirst()) && values.getFirst() >= 40 && values.getFirst() <= 500;
             slots.add(new Slot(minute, at, values.isEmpty() ? "missing" : valid ? "received" : "conflict", valid ? values.getFirst() : null));
         }
-        var latest = journal.latest(id);
+        var latest = journal.latest(id, readings);
         var model = client.health();
         String next = !issues.isEmpty() ? "history" : latest.predictionId() == null || latest.inputChanged() || !"available".equals(latest.prediction().status())
             ? "score" : !latest.outcome().complete() ? "follow_up" : !"reviewed".equals(latest.reviewState()) ? "review" : "complete";
         return new Readiness(id, Instant.now(), demo.baselineAt(), "synthetic_replay", issues.isEmpty(),
             (int)slots.stream().filter(s -> s.status().equals("received")).count(), 9, slots, issues,
-            cgm.readings(id).stream().map(CgmReading::getReceivedAt).filter(java.util.Objects::nonNull).max(Instant::compareTo).orElse(null),
+            readings.stream().map(CgmReading::getReceivedAt).filter(java.util.Objects::nonNull).max(Instant::compareTo).orElse(null),
             model, latest.predictionId(), latest.prediction().status(), latest.computedAt(), latest.inputChanged(),
             latest.outcome().receivedSamples(), latest.outcome().complete(), latest.reviewState(), next);
     }

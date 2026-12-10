@@ -7,6 +7,7 @@ import os
 import re
 import time
 from datetime import datetime, timedelta, timezone
+from http.client import IncompleteRead
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -84,6 +85,29 @@ def build_events(payload: dict, baseline_at: datetime, mode: str = "demo") -> li
     return events
 
 
+def send_event(event: dict) -> str:
+    request = Request(API_URL, data=json.dumps(event).encode("utf-8"),
+                      headers={"Content-Type": "application/json"}, method="POST")
+    for attempt in range(1, 4):
+        try:
+            with urlopen(request, timeout=10) as response:
+                if response.status != 202:
+                    raise ValueError(f"Unexpected acknowledgement HTTP status {response.status}")
+                reply = json.load(response)
+                if (not isinstance(reply, dict) or reply.get("eventId") != event["eventId"]
+                        or reply.get("status") not in ("accepted", "duplicate_ignored")):
+                    raise ValueError("The API did not confirm this event")
+                return reply["status"]
+        except HTTPError as exc:
+            exc.close()
+            if exc.code not in (408, 429, 500, 502, 503, 504) or attempt == 3:
+                raise RuntimeError(f"Delivery failed with HTTP {exc.code}") from exc
+        except (URLError, TimeoutError, ConnectionError, IncompleteRead) as exc:
+            if attempt == 3:
+                raise RuntimeError("Delivery could not be confirmed after three attempts") from exc
+        time.sleep(0.2 * 2 ** (attempt - 1))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Replay synthetic CGM or validate local de-identified research records")
     parser.add_argument("--dry-run", action="store_true", help="Print events without HTTP delivery or waiting")
@@ -108,12 +132,11 @@ def main() -> None:
             if args.dry_run:
                 print(json.dumps(event, allow_nan=False), flush=True)
                 continue
-            request = Request(API_URL, data=json.dumps(event).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
             try:
-                with urlopen(request, timeout=10) as response:
-                    print(f"{event['eventId']}: {response.status} {response.read().decode('utf-8')}", flush=True)
-            except (HTTPError, URLError) as exc:
-                raise RuntimeError(f"Could not send synthetic CGM event {event['eventId']} to Spring: {exc}") from exc
+                status = send_event(event)
+            except (RuntimeError, ValueError) as exc:
+                parser.exit(1, f"Could not send synthetic CGM event {event['eventId']}: {exc}\n")
+            print(f"{event['eventId']}: 202 {status}", flush=True)
             if index < len(events):
                 time.sleep(INTERVAL)
 

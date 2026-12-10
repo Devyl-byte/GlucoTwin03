@@ -1,9 +1,11 @@
 package com.glucotwin.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -39,6 +41,8 @@ class PublicDemoSessionTest {
     @Autowired ObjectMapper mapper;
     @Autowired CgmReadingRepository readings;
     @Autowired JournalRepository journals;
+    @Autowired JournalService journal;
+    @Autowired JdbcTemplate database;
     @Autowired ReviewRepository reviews;
     @Autowired MealSimulationRepository meals;
     @Autowired TwinRepository twins;
@@ -68,6 +72,23 @@ class PublicDemoSessionTest {
         String id = mapper.readTree(response.getContentAsByteArray()).get(0).path("predictionId").asText();
         String record = "/api/journal/" + id;
 
+        // Earlier releases stamped built-in observations when each API instance booted.
+        var legacy = journals.findAll().getFirst();
+        var snapshot = (ObjectNode) mapper.readTree(legacy.snapshotJson);
+        for (var reading : snapshot.path("cgmHistory")) {
+            ((ObjectNode) reading).put("receivedAt", "2025-01-01T00:00:00Z");
+        }
+        legacy.snapshotJson = mapper.writeValueAsString(snapshot);
+        var input = snapshot.deepCopy();
+        input.remove("prediction");
+        legacy.inputHash = journal.hash(input);
+        database.update("UPDATE prediction_journal SET snapshot_json = ?, input_hash = ? WHERE prediction_id = ?",
+            legacy.snapshotJson, legacy.inputHash, id);
+        mvc.perform(get(record).session(first))
+            .andExpect(jsonPath("$.inputChanged").value(false))
+            .andExpect(jsonPath("$.inputHash").value(legacy.inputHash))
+            .andExpect(jsonPath("$.snapshot.cgmHistory[0].receivedAt").value("2025-01-01T00:00:00Z"));
+
         mvc.perform(get(PATIENT + "/journal").session(second)).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get(record).session(second)).andExpect(status().isNotFound());
         mvc.perform(post(record + "/reviews").session(second).contentType("application/json")
@@ -75,6 +96,7 @@ class PublicDemoSessionTest {
             .andExpect(status().isNotFound());
         mvc.perform(post(REPLAY).session(first).contentType("application/json").content("{\"stage\":\"complete\"}"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.accepted").value(8));
+        mvc.perform(get(record).session(first)).andExpect(jsonPath("$.outcome.predictionMatched").value(true));
         mvc.perform(get(PATIENT + "/cgm").session(first)).andExpect(jsonPath("$.length()").value(17));
         mvc.perform(get(PATIENT + "/cgm").session(second)).andExpect(jsonPath("$.length()").value(9));
         mvc.perform(post(record + "/reviews").session(first).contentType("application/json")

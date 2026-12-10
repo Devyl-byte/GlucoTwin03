@@ -1,7 +1,10 @@
 package com.glucotwin.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -23,7 +27,7 @@ class JournalIntegrationTest {
     @Autowired JournalService journal;
     @Autowired PredictionService predictions;
     @Autowired DemoPatientService demo;
-    @Autowired CgmService cgm;
+    @MockitoSpyBean CgmService cgm;
     @Autowired JournalController controller;
     @Autowired JournalRepository entries;
     @Autowired ReviewRepository reviews;
@@ -32,8 +36,12 @@ class JournalIntegrationTest {
     @Autowired DemoSession sessions;
     @Autowired MockMvc mvc;
     @MockitoBean PredictionClient client;
+    @MockitoBean Clock clock;
 
     @BeforeEach void clear() {
+        // Separate issued and received instants even on hosts with a coarse clock.
+        var tick = new AtomicLong(Instant.now().toEpochMilli());
+        when(clock.instant()).thenAnswer(call -> Instant.ofEpochMilli(tick.getAndIncrement()));
         reviews.deleteAll(); entries.deleteAll(); readings.deleteAll(); reset(client);
         when(client.predict(anyMap())).thenReturn(new PredictionResponse("available", .2, 120, .5, false, "TEST-MODEL-NOT-CLINICAL", List.of(), null));
         when(client.health()).thenReturn(new PredictionClient.ModelStatus("ready", "TEST-MODEL-NOT-CLINICAL", java.time.Instant.now()));
@@ -48,6 +56,36 @@ class JournalIntegrationTest {
         }
     }
     void replay(String pid, String stage) { controller.replay(pid, new JournalController.ReplayRequest(stage)); }
+
+    @Test void patientAndReadinessEachUseOneConsistentSetOfReadings() throws Exception {
+        seed("DEMO-001", -1);
+        predictions.refresh("DEMO-001");
+        for (String path : List.of("/api/patients/DEMO-001", "/api/patients/DEMO-001/readiness")) {
+            clearInvocations(cgm);
+            mvc.perform(get(path)).andExpect(status().isOk());
+            verify(cgm, times(1)).readings("DEMO-001");
+        }
+    }
+
+    @Test void seededReadingsDoNotAcquireServerStartupTimestamps() throws Exception {
+        var secondInstance = new DemoPatientService(mapper);
+        secondInstance.load();
+        assertEquals(demo.startingReadings("DEMO-001").stream().map(cgm::readingView).toList(),
+            secondInstance.startingReadings("DEMO-001").stream().map(cgm::readingView).toList());
+        assertNull(secondInstance.startingReadings("DEMO-001").getFirst().getReceivedAt());
+    }
+
+    @Test void journalHistoryUsesOneReadOfSensorDataForAllSavedVersions() throws Exception {
+        seed("DEMO-001", -1);
+        predictions.refresh("DEMO-001");
+        predictions.refresh("DEMO-001");
+        clearInvocations(cgm);
+        var history = journal.historyEntries("DEMO-001");
+        assertEquals(2, history.size());
+        assertFalse(history.getFirst().superseded());
+        assertTrue(history.getLast().superseded());
+        verify(cgm, times(1)).readings("DEMO-001");
+    }
 
     @Test void fixedBaselineNoLeakageImmutableVersionsAndIdempotentReplay() throws Exception {
         seed("DEMO-001", -1); predictions.refresh("DEMO-001");
@@ -118,6 +156,16 @@ class JournalIntegrationTest {
         assertEquals("invalid_model_response", predictions.refresh("DEMO-001").reason());
         assertEquals(2, journal.historyEntries("DEMO-001").size());
     }
+    @Test void equalReceiptAndIssueTimesCannotEstablishObservationOrder() throws Exception {
+        when(clock.instant()).thenReturn(Instant.parse("2026-11-01T12:00:00Z"));
+        seed("DEMO-001", -1);
+        predictions.refresh("DEMO-001");
+        replay("DEMO-001", "complete");
+        var saved = journal.latest("DEMO-001");
+        assertFalse(saved.prospective());
+        assertNull(saved.outcome().predictionMatched());
+    }
+
     @Test void futureArrivingDuringInferenceCannotCountAsProspective() throws Exception {
         seed("DEMO-001", -1);
         when(client.predict(anyMap())).thenAnswer(call -> {
@@ -132,7 +180,7 @@ class JournalIntegrationTest {
         mvc.perform(post("/api/journal/"+first.predictionId()+"/reviews").contentType("application/json").content("{\"action\":\"reviewed\",\"note\":\"TEST: reviewed synthetic meal\"}"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.reviewState").value("reviewed"));
         journal.review(first.predictionId(), "reopened", "TEST: follow-up needs review");
-        var fresh = new JournalService(entries, reviews, demo, cgm, mapper, sessions);
+        var fresh = new JournalService(entries, reviews, demo, cgm, mapper, sessions, clock);
         assertEquals(first.snapshot(), fresh.get(first.predictionId()).snapshot());
         assertEquals(2, fresh.get(first.predictionId()).reviews().size());
         assertEquals("awaiting_review", fresh.get(first.predictionId()).reviewState());

@@ -42,7 +42,7 @@ public class DemoPatientService {
                 int minutes = row.path("minutesBefore").asInt();
                 readings.add(new CgmReading(patientId + "-SESSION-HISTORY-" + minutes, patientId,
                     baselineAt().minus(Duration.ofMinutes(minutes)), row.path("glucoseMgDl").asDouble(),
-                    "synthetic-session-fixture"));
+                    "synthetic-session-fixture", null));
             }
             startingReadings.put(patientId, List.copyOf(readings));
         }

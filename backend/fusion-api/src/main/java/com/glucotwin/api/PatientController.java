@@ -41,9 +41,10 @@ public class PatientController {
     public PatientView patient(@PathVariable String id, HttpServletRequest request, HttpServletResponse response) {
         requireKnown(id);
         sessions.open(request, response);
-        List<CgmReadingView> history = journal.history(id).stream()
+        var readings = cgm.readings(id);
+        List<CgmReadingView> history = journal.history(readings).stream()
             .map(r -> new CgmReadingView(cgm.eventId(r), r.getObservedAt(), r.getGlucoseMgDl(), r.getSource())).toList();
-        JournalView saved = journal.latest(id);
+        JournalView saved = journal.latest(id, readings);
         return new PatientView(demo.patient(id), demo.meal(id), history, saved.prediction(), saved, sessions.enabled());
     }
 
