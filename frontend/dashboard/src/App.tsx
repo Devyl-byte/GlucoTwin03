@@ -37,12 +37,16 @@ const initialPatientId = locationPatient();
 const connectionUnavailable = "The patient service is unavailable. Try reconnecting in a moment.";
 const demoSessionEnded = "Your demo session ended. Retry connection to start a fresh session.";
 
+function openAnchoredDetails(target: HTMLElement | null) {
+  for (let element = target; element; element = element.parentElement) {
+    if (element instanceof HTMLDetailsElement) element.open = true;
+  }
+}
+
 function scrollToDestination(destination: Destination, anchor: string) {
   const target = document.getElementById(anchor);
   if (target && !['workspace', 'future', 'overview', 'evidence'].includes(anchor)) {
-    for (let element: HTMLElement | null = target; element; element = element.parentElement) {
-      if (element instanceof HTMLDetailsElement) element.open = true;
-    }
+    openAnchoredDetails(target);
     target.scrollIntoView({ block: 'start' });
     return;
   }
@@ -53,6 +57,7 @@ function scrollToDestination(destination: Destination, anchor: string) {
 function scheduleDestinationScroll(destination: Destination, anchor: string) {
   const previousFocus = document.activeElement;
   const frame = requestAnimationFrame(() => {
+    openAnchoredDetails(document.getElementById(anchor));
     if (document.activeElement === previousFocus) scrollToDestination(destination, anchor);
   });
   return () => cancelAnimationFrame(frame);
