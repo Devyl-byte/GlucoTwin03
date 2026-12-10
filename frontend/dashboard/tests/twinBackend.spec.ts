@@ -193,9 +193,9 @@ test('a scored meal becomes a daily record, linked forecast and exact observed c
   expect(await(await request.get(`${api}/patients/DEMO-002/twin/forecasts/${frozen.forecastId}`)).json()).toEqual(frozen);
   const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download forecast comparison'}).click();
   expect((await download).suggestedFilename()).toContain(frozen.forecastId);
-  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:'../../docs/screenshots/meal_chain_comparison_desktop.png',fullPage:true});
+  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:test.info().outputPath('meal_chain_comparison_desktop.png'),fullPage:true});
   await page.reload();await expect(comparison).toContainText('2 evaluated pairs');
-  await page.getByRole('navigation',{name:'Patient workflow'}).getByRole('link',{name:/Meal & score/}).click();
+  await page.getByRole('navigation',{name:'Dashboard sections'}).getByRole('link',{name:'Patient & meal',exact:true}).click();
   await expect(record.locator('.meal-record-list')).toContainText('60 g carbohydrate');
   await record.getByLabel('Meal description for record',{exact:true}).fill('Synthetic next-day breakfast');
   await record.getByLabel('Meal time (UTC)',{exact:true}).fill('2026-10-31T08:00');
@@ -207,9 +207,9 @@ test('a scored meal becomes a daily record, linked forecast and exact observed c
   await expect(forecast.getByRole('button',{name:'Run & save twin forecast'})).toBeDisabled();
   await expect(page.locator('.workspace-history-content')).toContainText('No recorded glucose sample matches this meal timestamp');
   await page.setViewportSize({width:400,height:900});
-  await page.getByRole('navigation',{name:'Patient workflow'}).getByRole('link',{name:/Meal & score/}).click();
+  await page.getByLabel('Jump to section').selectOption('patient-record');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await record.screenshot({path:'../../docs/screenshots/meal_chain_record_mobile.png'});
+  await record.screenshot({path:test.info().outputPath('meal_chain_record_mobile.png')});
   await page.getByLabel('Synthetic scenario').selectOption('DEMO-001');
   await expect(record.locator('.meal-record-list')).toHaveCount(0);
 });

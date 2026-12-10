@@ -166,6 +166,7 @@ export default function TwinExperience({ data, api, fixedPhase, active = true, w
     </div>
   );
   if (workspaceCompact) {
+    const mealSampleMissing = Boolean(linkedMeal && Date.parse(linkedMeal.observedAt) !== Date.parse(point?.observedAt || ''));
     const anatomy = <details id="patient-twin" className="workspace-disclosure workspace-twin" onToggle={event => {
       const open = event.currentTarget.open;
       setTwinOpen(open);
@@ -202,7 +203,8 @@ export default function TwinExperience({ data, api, fixedPhase, active = true, w
         {timeline}
         {anatomy}
       </>}
-    {active && <ReplayForecast api={api} patientId={data.patient.patientId} origin={linkedMeal?.observedAt||point?.observedAt} unavailable={sourceUnavailable || Boolean(recorded.issue)||!point||Boolean(linkedMeal&&Date.parse(linkedMeal.observedAt)!==Date.parse(point?.observedAt||''))} onPreview={showForecastPreview} meal={linkedMeal} onClearMeal={onClearMeal} onForecastSelected={onForecastSelected}/>}
+    {mealSampleMissing && <p role="status">No recorded glucose sample matches this meal timestamp. Choose a meal with recorded glucose history.</p>}
+    {active && <ReplayForecast api={api} patientId={data.patient.patientId} origin={linkedMeal?.observedAt||point?.observedAt} unavailable={sourceUnavailable || Boolean(recorded.issue)||!point||mealSampleMissing} onPreview={showForecastPreview} meal={linkedMeal} onClearMeal={onClearMeal} onForecastSelected={onForecastSelected}/>}
     </section>;
   }
 
