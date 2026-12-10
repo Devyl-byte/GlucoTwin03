@@ -36,7 +36,7 @@ test('PDF export of unavailable preview never invents a score', async ({ page })
   expect(text).toContain('inference timestamp');
   expect(text).not.toContain('0.368');
   await expect(page.getByRole('status').filter({ hasText: 'PDF download started' })).toBeVisible();
-  await page.locator('.page-heading').screenshot({ path: test.info().outputPath('research_export_desktop.png') });
+  await page.getByRole('region', { name: 'Review and export', exact: true }).screenshot({ path: test.info().outputPath('research_export_desktop.png') });
   expect(errors).toEqual([]);
 });
 
@@ -83,7 +83,7 @@ test('mobile anatomy and empty/long-context PDF; error has a working retry', asy
   await page.getByRole('button', { name: 'Download research summary' }).click();
   await expect(page.getByRole('button', { name: 'Retry PDF download' })).toBeVisible();
   await expect(page.locator('#export-status')).toContainText('Your data is unchanged');
-  await page.locator('.page-heading').screenshot({ path: test.info().outputPath('research_export_retry_mobile.png') });
+  await page.getByRole('region', { name: 'Review and export', exact: true }).screenshot({ path: test.info().outputPath('research_export_retry_mobile.png') });
   await page.evaluate(() => { URL.createObjectURL = (window as Window & { savedObjectURL: typeof URL.createObjectURL }).savedObjectURL; });
   const text = await saveReport(page, test.info().outputPath('empty_long_test_fixture.pdf'));
   expect(text).toContain('No valid timestamped CGM readings');
