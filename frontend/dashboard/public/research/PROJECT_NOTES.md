@@ -4,11 +4,13 @@ These supporting notes were moved out of the Evidence page to keep model evaluat
 
 ## Software architecture
 
-Synthetic EHR and HTTP glucose replay enter Spring Boot, which validates and fuses the inputs. Spring calls the FastAPI fitted-model service. H2 retains state and saved scoring attempts; the React dashboard presents the results and review workflow.
+Spring Boot loads synthetic patient profiles, receives timestamped glucose over HTTP and seeds the separate seven-day synthetic patient. The React dashboard calls Spring, which stores readings, meal records, scoring attempts and forecast snapshots in H2.
 
-The browser talks to Spring. If inference fails, the result is unavailable. Only the meal baseline and preceding history enter the model. Later observations belong to follow-up review.
+FastAPI provides the fitted 120-minute event classifier and a separate six-state physiological model for glucose curves. The classifier uses the selected mealtime and its preceding history. The physiological model uses readings through the forecast origin and eligible meal/activity context. Later observations belong to follow-up. Failed inference returns an unavailable state.
 
-Repository references: `docs/ARCHITECTURE.md`, `docs/API_CONTRACT.md` and `docs/WORKSPACE_SIMPLIFICATION.md`.
+The workspace links a meal record to its saved physiological forecast and exact +30, +60 and +120 minute observations. The meal can carry an estimate from selected USDA foods and edible portions. Spring stores the estimate and the final entered grams.
+
+In the repository, see `docs/ARCHITECTURE.md`, `docs/API_CONTRACT.md` and `docs/MEAL_FORECAST_FOLLOWUP.md`.
 
 ## Meaning of the visual twin
 
@@ -30,8 +32,9 @@ These informed presentation and interaction design. They do not validate GlucoTw
 ## Data and model references
 
 - [ShanghaiT1DM and ShanghaiT2DM dataset, version 5](https://doi.org/10.6084/m9.figshare.20425518.v5)
-- The downloadable `MODEL_CARD.md` contains the project model's inputs, patient-level split, metrics and limitations.
-- Repository attribution: `docs/DATA_LICENSE_AND_ATTRIBUTION.md`.
+- The downloadable `MODEL_CARD.md` covers the ShanghaiT2DM-derived event classifier and its patient-level test split.
+- The Evidence page separately reports continuous forecast performance on ShanghaiT2DM, CGMacros and BIG IDEAs Lab against the last available glucose reading. See `docs/TWIN_FORECAST_BENCHMARK.md` in the repository.
+- The seven-day patient and fitted-parameter replay use synthetic readings. In the live workspace, forecasts against this patient's seeded observations are retrospective. See `docs/PATIENT_WEEK_AND_COHORTS.md` in the repository.
 
 ## Future validation
 

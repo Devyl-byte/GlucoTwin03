@@ -1,0 +1,1004 @@
+{
+  "source": "Authored synthetic fixtures",
+  "sourceUrl": null,
+  "synthetic": true,
+  "mode": "meal-aware",
+  "modelVersion": "physiology-ukf-1",
+  "historyMinutes": 120,
+  "referenceGlucose": 110,
+  "hba1c": 7,
+  "candidates": 6,
+  "forecasts": 6,
+  "testPatients": 6,
+  "patientsWithPairs": 6,
+  "mealsWithPairs": 6,
+  "exclusions": {},
+  "horizons": [
+    {
+      "minutes": 30,
+      "matched": 6,
+      "missing": 0,
+      "conflicting": 0,
+      "twinMae": 16.03230522501104,
+      "persistenceMae": 31.166666666666668
+    },
+    {
+      "minutes": 60,
+      "matched": 5,
+      "missing": 1,
+      "conflicting": 0,
+      "twinMae": 22.694930581463403,
+      "persistenceMae": 48.0
+    },
+    {
+      "minutes": 120,
+      "matched": 5,
+      "missing": 0,
+      "conflicting": 1,
+      "twinMae": 10.740267748778114,
+      "persistenceMae": 20.8
+    }
+  ],
+  "cases": [
+    {
+      "kind": "beat-baseline",
+      "mealId": "synthetic-1",
+      "description": "Rice lunch",
+      "input": {
+        "patientId": "BENCH-01",
+        "origin": "2026-10-01T12:00:00Z",
+        "referenceGlucose": 110.0,
+        "hba1c": 7.0,
+        "readings": [
+          {
+            "observedAt": "2026-10-01T10:00:00Z",
+            "glucoseMgDl": 112.0
+          },
+          {
+            "observedAt": "2026-10-01T10:15:00Z",
+            "glucoseMgDl": 114.0
+          },
+          {
+            "observedAt": "2026-10-01T10:30:00Z",
+            "glucoseMgDl": 115.0
+          },
+          {
+            "observedAt": "2026-10-01T10:45:00Z",
+            "glucoseMgDl": 114.0
+          },
+          {
+            "observedAt": "2026-10-01T11:00:00Z",
+            "glucoseMgDl": 116.0
+          },
+          {
+            "observedAt": "2026-10-01T11:15:00Z",
+            "glucoseMgDl": 118.0
+          },
+          {
+            "observedAt": "2026-10-01T11:30:00Z",
+            "glucoseMgDl": 117.0
+          },
+          {
+            "observedAt": "2026-10-01T11:45:00Z",
+            "glucoseMgDl": 119.0
+          },
+          {
+            "observedAt": "2026-10-01T12:00:00Z",
+            "glucoseMgDl": 120.0
+          }
+        ],
+        "context": [],
+        "scenario": {
+          "carbsGrams": 42.0,
+          "slowFraction": 0.5,
+          "walkMinutes": 0
+        }
+      },
+      "result": {
+        "status": "available",
+        "modelVersion": "physiology-ukf-1",
+        "inputHash": "60778e68116e780b69911f3cadb20b20d6b2d96968d7671b348e48034e2796aa",
+        "patientId": "BENCH-01",
+        "origin": "2026-10-01T12:00:00+00:00",
+        "calibration": "prior_parameters",
+        "calibrationRequirement": "Four days and at least five complete logged meal windows.",
+        "parameters": [
+          0.0004000000000000001,
+          0.014999999999999998,
+          0.035
+        ],
+        "parameterCovariance": [
+          [
+            0.6400000000000001,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.48999999999999994,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.36
+          ]
+        ],
+        "state": [
+          121.10305068637373,
+          0.003304800752621885,
+          0.44502318535018726,
+          0.7094033630505947,
+          0.9125972771647216,
+          1.3044413085733584
+        ],
+        "stateCovariance": [
+          [
+            27.17430101890901,
+            0.00216511004052146,
+            0.11572125247470187,
+            0.7456526221489248,
+            0.10361496035441732,
+            0.6278103141902855
+          ],
+          [
+            0.00216511004052146,
+            4.351659277912416e-06,
+            1.2629014941482148e-05,
+            7.038321597002169e-05,
+            2.078226100622221e-05,
+            9.227894262439588e-05
+          ],
+          [
+            0.11572125247470187,
+            1.2629014941482148e-05,
+            0.4085485815525512,
+            0.06629378819472796,
+            0.010099626436918384,
+            0.008160820919908555
+          ],
+          [
+            0.7456526221489248,
+            7.038321597002169e-05,
+            0.06629378819472796,
+            0.4856795693352225,
+            0.012866344994237106,
+            0.008347195818228723
+          ],
+          [
+            0.10361496035441732,
+            2.078226100622221e-05,
+            0.010099626436918384,
+            0.012866344994237106,
+            0.5401123815517048,
+            0.07580805788163159
+          ],
+          [
+            0.6278103141902855,
+            9.227894262439588e-05,
+            0.008160820919908555,
+            0.008347195818228723,
+            0.07580805788163159,
+            0.677690702029274
+          ]
+        ],
+        "measured": 120.0,
+        "prior": 121.9170102912145,
+        "corrected": 121.10305068637373,
+        "innovationNis": 0.033039992461088276,
+        "residualStatus": "insufficient_history",
+        "versions": [
+          {
+            "index": 0,
+            "parameters": [
+              0.0004000000000000001,
+              0.014999999999999998,
+              0.035
+            ],
+            "status": "prior"
+          }
+        ],
+        "events": [],
+        "curve": [
+          {
+            "minutes": 5,
+            "baseline": 121.66882473062546,
+            "scenario": 123.75466593352459,
+            "lower": 113.00472675609437,
+            "upper": 128.80540814923444,
+            "scenarioLower": 114.5848437571635,
+            "scenarioUpper": 134.5957303171417
+          },
+          {
+            "minutes": 10,
+            "baseline": 122.09877800485157,
+            "scenario": 130.2629039043617,
+            "lower": 113.86006866564668,
+            "upper": 129.11561739146435,
+            "scenarioLower": 117.48722317909024,
+            "scenarioUpper": 161.9015630179231
+          },
+          {
+            "minutes": 15,
+            "baseline": 122.40036437476827,
+            "scenario": 138.9584440240599,
+            "lower": 114.03674354196525,
+            "upper": 129.9537833260155,
+            "scenarioLower": 119.54455113047398,
+            "scenarioUpper": 189.39057237944698
+          },
+          {
+            "minutes": 20,
+            "baseline": 122.58371482469373,
+            "scenario": 148.5847584800257,
+            "lower": 114.32909524878775,
+            "upper": 130.2901688001032,
+            "scenarioLower": 121.47297155344529,
+            "scenarioUpper": 209.97033648432767
+          },
+          {
+            "minutes": 25,
+            "baseline": 122.66055654763386,
+            "scenario": 158.19392803548538,
+            "lower": 114.5098984298501,
+            "upper": 130.34352126293265,
+            "scenarioLower": 124.8651125629176,
+            "scenarioUpper": 221.072758805259
+          },
+          {
+            "minutes": 30,
+            "baseline": 122.64337950454751,
+            "scenario": 167.08188068013828,
+            "lower": 114.04184621006354,
+            "upper": 130.60352292481588,
+            "scenarioLower": 127.35713662409172,
+            "scenarioUpper": 228.49945834636526
+          },
+          {
+            "minutes": 35,
+            "baseline": 122.54480595793423,
+            "scenario": 174.7514430357351,
+            "lower": 113.8235907611595,
+            "upper": 130.90549437757764,
+            "scenarioLower": 130.1212230943147,
+            "scenarioUpper": 236.47880142236846
+          },
+          {
+            "minutes": 40,
+            "baseline": 122.3771270164607,
+            "scenario": 180.88990381686742,
+            "lower": 113.9333512359278,
+            "upper": 130.37567183492615,
+            "scenarioLower": 132.87671609139875,
+            "scenarioUpper": 237.64761902337733
+          },
+          {
+            "minutes": 45,
+            "baseline": 122.1519760415263,
+            "scenario": 185.35004785911278,
+            "lower": 113.76985082701877,
+            "upper": 129.92701220943871,
+            "scenarioLower": 135.51631295727768,
+            "scenarioUpper": 234.9717062705896
+          },
+          {
+            "minutes": 50,
+            "baseline": 121.88011302101091,
+            "scenario": 188.12768542163468,
+            "lower": 113.48470414219113,
+            "upper": 129.71390736165412,
+            "scenarioLower": 137.89269388549798,
+            "scenarioUpper": 235.19398112459646
+          },
+          {
+            "minutes": 55,
+            "baseline": 121.57129743097983,
+            "scenario": 189.3332169782703,
+            "lower": 113.21039836175434,
+            "upper": 129.1889163812942,
+            "scenarioLower": 140.14930585746237,
+            "scenarioUpper": 233.51775076204106
+          },
+          {
+            "minutes": 60,
+            "baseline": 121.2342300908048,
+            "scenario": 189.15857599497218,
+            "lower": 113.04668385716558,
+            "upper": 128.59329366600812,
+            "scenarioLower": 141.22362007651213,
+            "scenarioUpper": 228.51006727426972
+          },
+          {
+            "minutes": 65,
+            "baseline": 120.87654726920611,
+            "scenario": 187.84315130407467,
+            "lower": 112.91069136273035,
+            "upper": 128.16462344792288,
+            "scenarioLower": 138.77846510348147,
+            "scenarioUpper": 226.06072825359223
+          },
+          {
+            "minutes": 70,
+            "baseline": 120.50485288762563,
+            "scenario": 185.64276653169784,
+            "lower": 112.61297540832652,
+            "upper": 127.81355707071023,
+            "scenarioLower": 138.5921884504661,
+            "scenarioUpper": 222.90916517586732
+          },
+          {
+            "minutes": 75,
+            "baseline": 120.12477709334844,
+            "scenario": 182.80485587925097,
+            "lower": 112.33091160063817,
+            "upper": 127.24074186133146,
+            "scenarioLower": 136.57980345440112,
+            "scenarioUpper": 215.36249695866732
+          },
+          {
+            "minutes": 80,
+            "baseline": 119.74105170916341,
+            "scenario": 179.55134313935653,
+            "lower": 112.0919970276376,
+            "upper": 126.55718996246614,
+            "scenarioLower": 135.08616969363237,
+            "scenarioUpper": 211.30458398157805
+          },
+          {
+            "minutes": 85,
+            "baseline": 119.35759507613061,
+            "scenario": 176.06911732945537,
+            "lower": 111.94184418901736,
+            "upper": 125.96310111974722,
+            "scenarioLower": 132.09832729568797,
+            "scenarioUpper": 205.7411223954367
+          },
+          {
+            "minutes": 90,
+            "baseline": 118.97760056707969,
+            "scenario": 172.50685911819238,
+            "lower": 111.86581798839967,
+            "upper": 125.35917517749557,
+            "scenarioLower": 129.95266763746122,
+            "scenarioUpper": 203.59017561297713
+          },
+          {
+            "minutes": 95,
+            "baseline": 118.6036245505889,
+            "scenario": 168.97644384562292,
+            "lower": 111.79284569679125,
+            "upper": 124.75406710695822,
+            "scenarioLower": 128.3728398070675,
+            "scenarioUpper": 202.48325579687335
+          },
+          {
+            "minutes": 100,
+            "baseline": 118.23767083220586,
+            "scenario": 165.55713181928996,
+            "lower": 111.54728661929245,
+            "upper": 124.24513844021189,
+            "scenarioLower": 127.0271933706425,
+            "scenarioUpper": 200.08061625695592
+          },
+          {
+            "minutes": 105,
+            "baseline": 117.88126960692384,
+            "scenario": 162.30105625521284,
+            "lower": 111.33405594447356,
+            "upper": 123.77797108274507,
+            "scenarioLower": 125.97560922673142,
+            "scenarioUpper": 196.41966359888275
+          },
+          {
+            "minutes": 110,
+            "baseline": 117.5355497478013,
+            "scenario": 159.23894086414123,
+            "lower": 111.14956038250787,
+            "upper": 123.31169525989812,
+            "scenarioLower": 125.05588652307237,
+            "scenarioUpper": 192.74071174159621
+          },
+          {
+            "minutes": 115,
+            "baseline": 117.20130385800468,
+            "scenario": 156.38538803434543,
+            "lower": 111.04021806162952,
+            "upper": 123.08029446194989,
+            "scenarioLower": 124.23577340531263,
+            "scenarioUpper": 189.1005100360547
+          },
+          {
+            "minutes": 120,
+            "baseline": 116.87904595688771,
+            "scenario": 153.74340616955683,
+            "lower": 110.95768637176607,
+            "upper": 122.86995734366779,
+            "scenarioLower": 123.49653442875895,
+            "scenarioUpper": 186.34810657975396
+          }
+        ],
+        "horizons": [
+          {
+            "minutes": 30,
+            "baseline": 122.64337950454751,
+            "scenario": 167.08188068013828,
+            "lower": 114.04184621006354,
+            "upper": 130.60352292481588,
+            "scenarioLower": 127.35713662409172,
+            "scenarioUpper": 228.49945834636526
+          },
+          {
+            "minutes": 60,
+            "baseline": 121.2342300908048,
+            "scenario": 189.15857599497218,
+            "lower": 113.04668385716558,
+            "upper": 128.59329366600812,
+            "scenarioLower": 141.22362007651213,
+            "scenarioUpper": 228.51006727426972
+          },
+          {
+            "minutes": 120,
+            "baseline": 116.87904595688771,
+            "scenario": 153.74340616955683,
+            "lower": 110.95768637176607,
+            "upper": 122.86995734366779,
+            "scenarioLower": 123.49653442875895,
+            "scenarioUpper": 186.34810657975396
+          }
+        ],
+        "evaluation": [
+          {
+            "minutes": 30,
+            "count": 0,
+            "mae": null,
+            "persistenceMae": null
+          },
+          {
+            "minutes": 60,
+            "count": 0,
+            "mae": null,
+            "persistenceMae": null
+          },
+          {
+            "minutes": 120,
+            "count": 0,
+            "mae": null,
+            "persistenceMae": null
+          }
+        ],
+        "metrics": {
+          "status": "available",
+          "observedMinutes": 120.0,
+          "spanMinutes": 120.0,
+          "coveragePercent": 100.0,
+          "sampleCount": 9,
+          "meanGlucose": 115.625,
+          "cv": 1.8818265065436988,
+          "tir": 100.0,
+          "tar": 0.0,
+          "tbr": 0.0,
+          "gmi": null,
+          "method": "Time weighted; gaps over 30 minutes excluded; no extrapolation beyond last sample."
+        },
+        "wearableContext": [],
+        "assumptions": [
+          "Research simulation; not a validated clinical forecast.",
+          "90% parameter/state simulation bands, not validated prediction intervals.",
+          "Unknown historical meals and activity are omitted, not inferred from food weight.",
+          "HR, HRV and sleep are context only; steps affect the assumed exercise term.",
+          "Medication and insulin doses are not simulated."
+        ]
+      },
+      "comparison": [
+        {
+          "minutes": 30,
+          "status": "matched",
+          "observed": 175,
+          "twin": 167.08188068013828,
+          "persistence": 120.0,
+          "twinError": 7.918119319861717,
+          "persistenceError": 55.0
+        },
+        {
+          "minutes": 60,
+          "status": "matched",
+          "observed": 200,
+          "twin": 189.15857599497218,
+          "persistence": 120.0,
+          "twinError": 10.841424005027818,
+          "persistenceError": 80.0
+        },
+        {
+          "minutes": 120,
+          "status": "matched",
+          "observed": 150,
+          "twin": 153.74340616955683,
+          "persistence": 120.0,
+          "twinError": 3.7434061695568346,
+          "persistenceError": 30.0
+        }
+      ],
+      "errorDifference": -47.49901683518454
+    },
+    {
+      "kind": "missed-baseline",
+      "mealId": "synthetic-4",
+      "description": "Pasta dinner",
+      "input": {
+        "patientId": "BENCH-04",
+        "origin": "2026-10-04T12:00:00Z",
+        "referenceGlucose": 110.0,
+        "hba1c": 7.0,
+        "readings": [
+          {
+            "observedAt": "2026-10-04T10:00:00Z",
+            "glucoseMgDl": 127.0
+          },
+          {
+            "observedAt": "2026-10-04T10:15:00Z",
+            "glucoseMgDl": 129.0
+          },
+          {
+            "observedAt": "2026-10-04T10:30:00Z",
+            "glucoseMgDl": 130.0
+          },
+          {
+            "observedAt": "2026-10-04T10:45:00Z",
+            "glucoseMgDl": 129.0
+          },
+          {
+            "observedAt": "2026-10-04T11:00:00Z",
+            "glucoseMgDl": 131.0
+          },
+          {
+            "observedAt": "2026-10-04T11:15:00Z",
+            "glucoseMgDl": 133.0
+          },
+          {
+            "observedAt": "2026-10-04T11:30:00Z",
+            "glucoseMgDl": 132.0
+          },
+          {
+            "observedAt": "2026-10-04T11:45:00Z",
+            "glucoseMgDl": 134.0
+          },
+          {
+            "observedAt": "2026-10-04T12:00:00Z",
+            "glucoseMgDl": 135.0
+          }
+        ],
+        "context": [],
+        "scenario": {
+          "carbsGrams": 65.0,
+          "slowFraction": 0.5,
+          "walkMinutes": 0
+        }
+      },
+      "result": {
+        "status": "available",
+        "modelVersion": "physiology-ukf-1",
+        "inputHash": "2f70a96a25bf6a80cb82663c8d87e6dccccc6bcf12928b5ecc1eab2bcb056627",
+        "patientId": "BENCH-04",
+        "origin": "2026-10-04T12:00:00+00:00",
+        "calibration": "prior_parameters",
+        "calibrationRequirement": "Four days and at least five complete logged meal windows.",
+        "parameters": [
+          0.0004000000000000001,
+          0.014999999999999998,
+          0.035
+        ],
+        "parameterCovariance": [
+          [
+            0.6400000000000001,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.48999999999999994,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.36
+          ]
+        ],
+        "state": [
+          131.76380476562474,
+          0.00784466213800499,
+          0.47047848210299925,
+          0.8939960017928412,
+          0.9474909642550574,
+          1.5301998293672205
+        ],
+        "stateCovariance": [
+          [
+            25.722368953409227,
+            0.0020340407397746287,
+            0.11668323173120908,
+            0.7956015902980704,
+            0.10135736122362105,
+            0.6691591519225508
+          ],
+          [
+            0.0020340407397746287,
+            4.477795709388712e-06,
+            1.2177551590343627e-05,
+            9.54619022811436e-05,
+            1.9033302821498046e-05,
+            0.0001215231575561835
+          ],
+          [
+            0.11668323173120908,
+            1.2177551590343627e-05,
+            0.40957918824350387,
+            0.06657620013919685,
+            0.00989832376094776,
+            0.007355060234350019
+          ],
+          [
+            0.7956015902980704,
+            9.54619022811436e-05,
+            0.06657620013919685,
+            0.5037165820976048,
+            0.012249925819396558,
+            0.006273440018049841
+          ],
+          [
+            0.10135736122362105,
+            1.9033302821498046e-05,
+            0.00989832376094776,
+            0.012249925819396558,
+            0.545345783159911,
+            0.07680123855737071
+          ],
+          [
+            0.6691591519225508,
+            0.0001215231575561835,
+            0.007355060234350019,
+            0.006273440018049841,
+            0.07680123855737071,
+            0.7337445941902043
+          ]
+        ],
+        "measured": 135.0,
+        "prior": 129.58909840193826,
+        "corrected": 131.76380476562474,
+        "innovationNis": 0.27360521820813766,
+        "residualStatus": "insufficient_history",
+        "versions": [
+          {
+            "index": 0,
+            "parameters": [
+              0.0004000000000000001,
+              0.014999999999999998,
+              0.035
+            ],
+            "status": "prior"
+          }
+        ],
+        "events": [],
+        "curve": [
+          {
+            "minutes": 5,
+            "baseline": 131.2519212773751,
+            "scenario": 134.4648496010293,
+            "lower": 122.77548326454645,
+            "upper": 137.97246262651436,
+            "scenarioLower": 125.33884442660724,
+            "scenarioUpper": 149.53828394006064
+          },
+          {
+            "minutes": 10,
+            "baseline": 130.67361813784868,
+            "scenario": 143.14679031065918,
+            "lower": 122.31353662160673,
+            "upper": 138.33398002586233,
+            "scenarioLower": 126.93143085206627,
+            "scenarioUpper": 188.66435051307735
+          },
+          {
+            "minutes": 15,
+            "baseline": 130.04023707116292,
+            "scenario": 155.11726465562387,
+            "lower": 120.59539488234137,
+            "upper": 138.22576335843553,
+            "scenarioLower": 128.73491793832318,
+            "scenarioUpper": 227.47231000872
+          },
+          {
+            "minutes": 20,
+            "baseline": 129.36378704143215,
+            "scenario": 168.36527754152453,
+            "lower": 119.65511312834008,
+            "upper": 137.4949177133568,
+            "scenarioLower": 132.25224615561612,
+            "scenarioUpper": 256.28104347335835
+          },
+          {
+            "minutes": 25,
+            "baseline": 128.65608306363995,
+            "scenario": 181.38462566008775,
+            "lower": 118.63368049299777,
+            "upper": 136.23919025638202,
+            "scenarioLower": 134.44869366271053,
+            "scenarioUpper": 268.47201953151585
+          },
+          {
+            "minutes": 30,
+            "baseline": 127.92818089438468,
+            "scenario": 193.0736977302239,
+            "lower": 117.58515780046434,
+            "upper": 135.85271832844066,
+            "scenarioLower": 137.72875818805431,
+            "scenarioUpper": 272.9950468645181
+          },
+          {
+            "minutes": 35,
+            "baseline": 127.19003703328977,
+            "scenario": 202.68597367771955,
+            "lower": 116.77690303466117,
+            "upper": 135.41100515842064,
+            "scenarioLower": 140.97442792583087,
+            "scenarioUpper": 281.17251829983934
+          },
+          {
+            "minutes": 40,
+            "baseline": 126.45033582950104,
+            "scenario": 209.80096855245225,
+            "lower": 116.29522067168143,
+            "upper": 135.30354435746577,
+            "scenarioLower": 144.3103681643682,
+            "scenarioUpper": 281.2941486746073
+          },
+          {
+            "minutes": 45,
+            "baseline": 125.71643650643607,
+            "scenario": 214.29169497043304,
+            "lower": 115.88268999916265,
+            "upper": 135.0969651991677,
+            "scenarioLower": 147.4582577681451,
+            "scenarioUpper": 276.93199148945916
+          },
+          {
+            "minutes": 50,
+            "baseline": 124.99440262515901,
+            "scenario": 216.2761848448619,
+            "lower": 115.37750585582879,
+            "upper": 134.43511102255053,
+            "scenarioLower": 150.31500253531203,
+            "scenarioUpper": 273.4734461308285
+          },
+          {
+            "minutes": 55,
+            "baseline": 124.28908490340797,
+            "scenario": 216.05274044924067,
+            "lower": 114.68880329446021,
+            "upper": 133.57493672026294,
+            "scenarioLower": 151.8986308421587,
+            "scenarioUpper": 267.33872266025367
+          },
+          {
+            "minutes": 60,
+            "baseline": 123.60423541122712,
+            "scenario": 214.027378417759,
+            "lower": 114.07881134323233,
+            "upper": 132.71479941730172,
+            "scenarioLower": 150.6126033827524,
+            "scenarioUpper": 262.89997985336197
+          },
+          {
+            "minutes": 65,
+            "baseline": 122.94263703095405,
+            "scenario": 210.645153169399,
+            "lower": 113.53985625657421,
+            "upper": 131.7799708690381,
+            "scenarioLower": 149.24267307653548,
+            "scenarioUpper": 258.6354217097909
+          },
+          {
+            "minutes": 70,
+            "baseline": 122.30623679375772,
+            "scenario": 206.33506902607508,
+            "lower": 113.06993100080997,
+            "upper": 131.01332903914312,
+            "scenarioLower": 146.99254120461774,
+            "scenarioUpper": 247.59375189475264
+          },
+          {
+            "minutes": 75,
+            "baseline": 121.69627541164878,
+            "scenario": 201.4734360107855,
+            "lower": 112.76632636261859,
+            "upper": 130.34145522720752,
+            "scenarioLower": 144.86315730562083,
+            "scenarioUpper": 242.3684982067987
+          },
+          {
+            "minutes": 80,
+            "baseline": 121.11340815419004,
+            "scenario": 196.36549651933032,
+            "lower": 112.58131579025772,
+            "upper": 129.6024428405936,
+            "scenarioLower": 142.07690659301332,
+            "scenarioUpper": 235.74407360931812
+          },
+          {
+            "minutes": 85,
+            "baseline": 120.55781431820698,
+            "scenario": 191.2417278957149,
+            "lower": 112.43212994722694,
+            "upper": 128.81428716939814,
+            "scenarioLower": 137.6133463025089,
+            "scenarioUpper": 232.1725197707234
+          },
+          {
+            "minutes": 90,
+            "baseline": 120.02929404557268,
+            "scenario": 186.26388217019635,
+            "lower": 112.29590507858028,
+            "upper": 128.00338572380497,
+            "scenarioLower": 134.5011733724522,
+            "scenarioUpper": 230.5536561691846
+          },
+          {
+            "minutes": 95,
+            "baseline": 119.52735228447493,
+            "scenario": 181.53610344425735,
+            "lower": 112.1707475874062,
+            "upper": 127.47873482981753,
+            "scenarioLower": 132.94442680603373,
+            "scenarioUpper": 227.1373069605667
+          },
+          {
+            "minutes": 100,
+            "baseline": 119.05127037255578,
+            "scenario": 177.11758848396352,
+            "lower": 112.05515537263,
+            "upper": 126.99721314286873,
+            "scenarioLower": 131.5773472130283,
+            "scenarioUpper": 221.7782867124315
+          },
+          {
+            "minutes": 105,
+            "baseline": 118.6001661370556,
+            "scenario": 173.03456449523247,
+            "lower": 111.94792481581555,
+            "upper": 126.41386723807278,
+            "scenarioLower": 130.36335242965023,
+            "scenarioUpper": 216.47265392916668
+          },
+          {
+            "minutes": 110,
+            "baseline": 118.17304363128622,
+            "scenario": 169.29046453211708,
+            "lower": 111.84808104996742,
+            "upper": 125.95246706581497,
+            "scenarioLower": 129.2741419858819,
+            "scenarioUpper": 214.54391846127825
+          },
+          {
+            "minutes": 115,
+            "baseline": 117.76883371630268,
+            "scenario": 165.87395033188267,
+            "lower": 111.74604281743075,
+            "upper": 125.50776892946328,
+            "scenarioLower": 128.28755012797953,
+            "scenarioUpper": 212.91663302392988
+          },
+          {
+            "minutes": 120,
+            "baseline": 117.38642669582072,
+            "scenario": 162.76488230777704,
+            "lower": 111.61811187734301,
+            "upper": 125.06628280400386,
+            "scenarioLower": 127.38604847524955,
+            "scenarioUpper": 210.53638897366977
+          }
+        ],
+        "horizons": [
+          {
+            "minutes": 30,
+            "baseline": 127.92818089438468,
+            "scenario": 193.0736977302239,
+            "lower": 117.58515780046434,
+            "upper": 135.85271832844066,
+            "scenarioLower": 137.72875818805431,
+            "scenarioUpper": 272.9950468645181
+          },
+          {
+            "minutes": 60,
+            "baseline": 123.60423541122712,
+            "scenario": 214.027378417759,
+            "lower": 114.07881134323233,
+            "upper": 132.71479941730172,
+            "scenarioLower": 150.6126033827524,
+            "scenarioUpper": 262.89997985336197
+          },
+          {
+            "minutes": 120,
+            "baseline": 117.38642669582072,
+            "scenario": 162.76488230777704,
+            "lower": 111.61811187734301,
+            "upper": 125.06628280400386,
+            "scenarioLower": 127.38604847524955,
+            "scenarioUpper": 210.53638897366977
+          }
+        ],
+        "evaluation": [
+          {
+            "minutes": 30,
+            "count": 0,
+            "mae": null,
+            "persistenceMae": null
+          },
+          {
+            "minutes": 60,
+            "count": 0,
+            "mae": null,
+            "persistenceMae": null
+          },
+          {
+            "minutes": 120,
+            "count": 0,
+            "mae": null,
+            "persistenceMae": null
+          }
+        ],
+        "metrics": {
+          "status": "available",
+          "observedMinutes": 120.0,
+          "spanMinutes": 120.0,
+          "coveragePercent": 100.0,
+          "sampleCount": 9,
+          "meanGlucose": 130.625,
+          "cv": 1.6657315967013602,
+          "tir": 100.0,
+          "tar": 0.0,
+          "tbr": 0.0,
+          "gmi": null,
+          "method": "Time weighted; gaps over 30 minutes excluded; no extrapolation beyond last sample."
+        },
+        "wearableContext": [],
+        "assumptions": [
+          "Research simulation; not a validated clinical forecast.",
+          "90% parameter/state simulation bands, not validated prediction intervals.",
+          "Unknown historical meals and activity are omitted, not inferred from food weight.",
+          "HR, HRV and sleep are context only; steps affect the assumed exercise term.",
+          "Medication and insulin doses are not simulated."
+        ]
+      },
+      "comparison": [
+        {
+          "minutes": 30,
+          "status": "matched",
+          "observed": 148,
+          "twin": 193.0736977302239,
+          "persistence": 135.0,
+          "twinError": 45.0736977302239,
+          "persistenceError": 13.0
+        },
+        {
+          "minutes": 60,
+          "status": "matched",
+          "observed": 145,
+          "twin": 214.027378417759,
+          "persistence": 135.0,
+          "twinError": 69.027378417759,
+          "persistenceError": 10.0
+        },
+        {
+          "minutes": 120,
+          "status": "matched",
+          "observed": 138,
+          "twin": 162.76488230777704,
+          "persistence": 135.0,
+          "twinError": 24.764882307777043,
+          "persistenceError": 3.0
+        }
+      ],
+      "errorDifference": 37.62198615191998
+    }
+  ]
+}

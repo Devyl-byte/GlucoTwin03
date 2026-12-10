@@ -1,0 +1,23 @@
+# Patient week and independent meal evaluation
+
+## Try the connected workflow
+
+Start Compose and open `http://localhost:3000/?patient=WEEK-001#patient-week`. The week patient has 2,016 synthetic CGM samples and 21 recorded meals in H2. Spring loads them in one transaction on first startup. Inspect any held-out meal, then choose **Open this meal in the live twin** and run its forecast. The timeline centers on that meal. The observations were loaded before the forecast, so the live comparison is retrospective.
+
+The saved seven-day replay fits three parameters using the first four days and freezes them for the following nine meals. Both twins receive identical glucose and meal history, use the same Kalman filter and meal rollout, and differ only in parameter values. The fixed-parameter replay excludes residual correction and refitting. The live endpoint retains its usual residual and drift rules. Later readings are used only once their timestamps are reached. The synthetic generator shares the model equations, which makes the example suitable for demonstrating mechanics. To regenerate both the Spring fixture and the dashboard replay, run `python -m tools.patient_week` in the model environment.
+
+## Meal input and comparison
+
+The custom event-score request accepts an optional ISO timestamp `baselineAt`. Its default is the profile's original mealtime. The classifier selects the nine exact 15-minute samples through the specified origin, including from a denser CGM series. Missing or conflicting required samples produce an insufficient-data result. Other mealtimes have no medication administration recorded unless explicitly supported by the fixture. Sending a later meal description does not carry over medication fields from the original meal.
+
+In **Daily meal record**, open **Estimate carbohydrate from ingredients**. Choose the closest preparation and enter its edible weight. The catalog covers plain commercial chapati, cooked lentils, cooked brown rice, plain whole-milk yogurt, cooked chickpeas and raw banana. For each item, carbohydrate grams equal portion grams multiplied by total carbohydrate per 100 g divided by 100. The final estimate rounds to one decimal. The user may edit that total. Spring independently calculates the estimate from the catalog and saves the source entry, portion, estimated total and entered total. A homemade recipe can differ from the chosen preparation. [USDA FoodData Central SR Legacy, April 2018, nutrient 1005](https://fdc.nal.usda.gov/download-datasets/)
+
+Repeated equal CGM readings at one timestamp contribute once. Conflicting readings prevent a forecast. When another recorded meal occurs after a forecast origin, observations at or after the second meal remain visible with errors withheld. Earlier horizons remain eligible if they meet the ordinary follow-up requirements. Offline cohort comparisons exclude the entire overlapping meal window.
+
+## Independent meal-aware cohort
+
+BIG IDEAs Lab v1.1.3 enrolled people with high-normal or prediabetic-range HbA1c. Download the verified food and Dexcom files under ignored local storage with `python -m tools.fetch_big_ideas`. Then run `python -m tools.benchmark_big_ideas` to regenerate the dashboard aggregate. One headerless food log was excluded because its carbohydrate column could not be verified. The other 15 logs produced 705 candidate meal timestamps, 386 issued forecasts and 14 participants with matched outcomes. [Cho et al., PhysioNet dataset](https://physionet.org/content/big-ideas-glycemic-wearable/1.1.3/) · [Bent et al., study publication](https://www.nature.com/articles/s41746-021-00465-w)
+
+Food items with identical start times are summed. Unknown, zero and out-of-range total carbs and meals followed by another log within two hours are excluded. A five-minute input grid uses the most recent strictly less than five-minute-old native EGV at or before each grid point. At least six input points and a usable origin are required. Target glucose comes from the nearest native EGV within 2.5 minutes. The two twin curves share fixed reference glucose 110 mg/dL, HbA1c 7%, a 0.5 slow fraction and zero walking. Logged carbs are assumed known at meal time. All three comparisons share the same targets.
+
+Both CGMacros and BIG IDEAs reports include paired 95% percentile intervals for meal-aware MAE minus last-reading MAE. Each of 2,000 deterministic draws resamples participants and retains all their matched meals. Calculations weight each meal equally. The cohorts are reported separately. Read the aggregate tables under **Evidence** for performance and matched counts. [CGMacros replay](TWIN_FORECAST_BENCHMARK.md)

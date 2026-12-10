@@ -1,0 +1,50 @@
+[
+  {
+    "id": 169704,
+    "label": "Cooked brown rice",
+    "description": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+    "gramsPer100": 25.6,
+    "source": "USDA FoodData Central SR Legacy, April 2018",
+    "url": "https://fdc.nal.usda.gov/food-details/169704/nutrients"
+  },
+  {
+    "id": 173757,
+    "label": "Cooked chickpeas",
+    "description": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+    "gramsPer100": 27.4,
+    "source": "USDA FoodData Central SR Legacy, April 2018",
+    "url": "https://fdc.nal.usda.gov/food-details/173757/nutrients"
+  },
+  {
+    "id": 172421,
+    "label": "Cooked lentils (plain dal base)",
+    "description": "Lentils, mature seeds, cooked, boiled, without salt",
+    "gramsPer100": 20.1,
+    "source": "USDA FoodData Central SR Legacy, April 2018",
+    "url": "https://fdc.nal.usda.gov/food-details/172421/nutrients"
+  },
+  {
+    "id": 171844,
+    "label": "Plain roti / chapati (commercial)",
+    "description": "Bread, chapati or roti, plain, commercially prepared",
+    "gramsPer100": 46.4,
+    "source": "USDA FoodData Central SR Legacy, April 2018",
+    "url": "https://fdc.nal.usda.gov/food-details/171844/nutrients"
+  },
+  {
+    "id": 171284,
+    "label": "Plain whole-milk yogurt / curd",
+    "description": "Yogurt, plain, whole milk",
+    "gramsPer100": 4.66,
+    "source": "USDA FoodData Central SR Legacy, April 2018",
+    "url": "https://fdc.nal.usda.gov/food-details/171284/nutrients"
+  },
+  {
+    "id": 173944,
+    "label": "Raw banana",
+    "description": "Bananas, raw",
+    "gramsPer100": 22.8,
+    "source": "USDA FoodData Central SR Legacy, April 2018",
+    "url": "https://fdc.nal.usda.gov/food-details/173944/nutrients"
+  }
+]

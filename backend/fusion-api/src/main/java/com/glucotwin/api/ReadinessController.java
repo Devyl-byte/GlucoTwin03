@@ -28,11 +28,11 @@ public class ReadinessController {
     @GetMapping("/api/patients/{id}/readiness")
     public Readiness readiness(@PathVariable String id) {
         var readings = cgm.readings(id);
-        var history = journal.history(readings);
-        var issues = journal.quality(history);
+        var history = journal.history(id, readings);
+        var issues = journal.quality(history, demo.baselineAt(id));
         var slots = new ArrayList<Slot>();
         for (int minute = 120; minute >= 0; minute -= 15) {
-            var at = demo.baselineAt().minus(Duration.ofMinutes(minute));
+            var at = demo.baselineAt(id).minus(Duration.ofMinutes(minute));
             var values = history.stream().filter(row -> row.getObservedAt().equals(at)).map(CgmReading::getGlucoseMgDl).distinct().toList();
             boolean valid = values.size() == 1 && Double.isFinite(values.getFirst()) && values.getFirst() >= 40 && values.getFirst() <= 500;
             slots.add(new Slot(minute, at, values.isEmpty() ? "missing" : valid ? "received" : "conflict", valid ? values.getFirst() : null));
@@ -41,7 +41,7 @@ public class ReadinessController {
         var model = client.health();
         String next = !issues.isEmpty() ? "history" : latest.predictionId() == null || latest.inputChanged() || !"available".equals(latest.prediction().status())
             ? "score" : !latest.outcome().complete() ? "follow_up" : !"reviewed".equals(latest.reviewState()) ? "review" : "complete";
-        return new Readiness(id, Instant.now(), demo.baselineAt(), "synthetic_replay", issues.isEmpty(),
+        return new Readiness(id, Instant.now(), demo.baselineAt(id), "synthetic_replay", issues.isEmpty(),
             (int)slots.stream().filter(s -> s.status().equals("received")).count(), 9, slots, issues,
             readings.stream().map(CgmReading::getReceivedAt).filter(java.util.Objects::nonNull).max(Instant::compareTo).orElse(null),
             model, latest.predictionId(), latest.prediction().status(), latest.computedAt(), latest.inputChanged(),

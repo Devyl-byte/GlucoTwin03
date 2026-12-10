@@ -124,7 +124,7 @@ class JournalIntegrationTest {
         assertEquals("event_observed", high.outcome().status()); assertEquals(true, high.outcome().eventObserved());
         assertFalse(high.outcome().complete()); assertEquals(false, high.outcome().predictionMatched());
         assertEquals(0, journal.latest("DEMO-001").outcome().receivedSamples());
-        assertNull(journal.latest("DEMO-001").predictionId()); assertEquals(2, journal.worklist().size());
+        assertNull(journal.latest("DEMO-001").predictionId()); assertEquals(java.util.Set.of("DEMO-001","DEMO-002","WEEK-001"), journal.worklist().stream().map(JournalView::patientId).collect(java.util.stream.Collectors.toSet()));
     }
     @Test void missingIntermediateHistoryBlocksInferenceWithSpecificReason() throws Exception {
         seed("DEMO-001", 45);

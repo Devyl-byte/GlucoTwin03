@@ -22,7 +22,7 @@ public class PredictionService {
         var history = journal.history(patientId);
         var input = journal.inputSnapshot(patientId, history);
         PredictionResponse result;
-        var issues = journal.quality(history);
+        var issues = journal.quality(history, demo.baselineAt(patientId));
         if (!issues.isEmpty()) result = PredictionResponse.insufficient(String.join(",", issues));
         else {
             result = scoreFeatures(featureBuilder.build(demo.patientNode(patientId), demo.mealNode(patientId), history));

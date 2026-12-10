@@ -15,6 +15,8 @@ GlucoTwin is a research prototype for reviewing **glucose after a meal**. It bri
 
 **Glucose forecast at selected reading** is a separate meal-and-walk simulation. It compares two curves from the same starting point and uses default parameters for the short synthetic recording. The custom meal form produces a separate research score. The **Future lab** uses scripted scenarios to illustrate possible interactions. [Forecast details](docs/TWIN_INTEGRATION.md) · [Custom meal scoring](docs/MEAL_SIMULATOR.md) · [Future lab](docs/VISUAL_TWIN_AND_PROJECTION.md)
 
+The local workspace includes a seven-day fictional patient, a daily meal record, ingredient estimates and saved forecast follow-up. The Evidence page includes the benchmark results. [Connected workspace](docs/CONNECTED_WORKSPACE.md) · [Patient week and cohorts](docs/PATIENT_WEEK_AND_COHORTS.md)
+
 ## How it works
 
 ```mermaid

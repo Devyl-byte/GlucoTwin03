@@ -1,20 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gsap, useGSAP, easeOut } from '../motion/gsap';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ReferenceArea, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { DashboardData, Reading } from '../types';
 import BodyTwinPanel from './BodyTwinPanel';
 import PatientCockpit from './PatientCockpit';
 import ProjectionPanel from './ProjectionPanel';
-import ReplayForecast from '../workflow/ReplayForecast';
+import ReplayForecast, {type ForecastPreview} from '../workflow/ReplayForecast';
+import type {MealRecord} from '../meal/MealRecords';
 import { inspectPattern } from './visualResearch';
 import { glucoseSignal, mockTimeline, recordedTimeline, SCENARIOS, utcLabel, type ScenarioId } from './twinSignals';
 import './twinExperience.css';
 import './visualResearch.css';
 
-type Props = { data: DashboardData; api: string; fixedPhase?: 'recorded' | 'vision'; active?: boolean; workspaceCompact?: boolean; cockpit?: boolean; instanceScope?: string };
+type Props = { data: DashboardData; api: string; fixedPhase?: 'recorded' | 'vision'; active?: boolean; workspaceCompact?: boolean; instanceScope?: string; cockpit?: boolean; linkedMeal?:MealRecord|null;onClearMeal?:()=>void;onForecastSelected?:(id:string)=>void };
 
 /** Local mock mode never writes to the API, score, journal, or exports. */
-export default function TwinExperience({ data, api, fixedPhase, active = true, workspaceCompact = false, cockpit = false, instanceScope }: Props) {
+export default function TwinExperience({ data, api, fixedPhase, active = true, workspaceCompact = false, cockpit = false, instanceScope, linkedMeal=null,onClearMeal,onForecastSelected }: Props) {
   const controlScope=instanceScope || fixedPhase || 'recorded';
   const [phase, setPhase] = useState<'recorded' | 'vision'>(fixedPhase || 'recorded');
   const studio = useRef<HTMLElement>(null);
@@ -35,6 +36,12 @@ export default function TwinExperience({ data, api, fixedPhase, active = true, w
   const [animateSignal, setAnimateSignal] = useState(false);
   const [twinOpen,setTwinOpen] = useState(false);
   const [showOverlay, setShowOverlay] = useState(true);
+  useEffect(()=>{if(linkedMeal){setSelectedTime(new Date(linkedMeal.observedAt).toISOString());setFollowing(false);setPlaying(false);}},[linkedMeal?.mealId]);
+  const [forecastPreview,setForecastPreview]=useState<ForecastPreview|null>(null);
+  const showForecastPreview=useCallback((preview:ForecastPreview|null)=>{
+    setForecastPreview(preview);
+    if(preview){document.getElementById('patient-twin')?.setAttribute('open','');setPlaying(false);setAnimateSignal(false);}
+  },[]);
   useEffect(() => { if (!active) { setPlaying(false); setAnimateSignal(false); } }, [active]);
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -72,12 +79,13 @@ export default function TwinExperience({ data, api, fixedPhase, active = true, w
     return () => { stopped = true; clearTimeout(timer); controller?.abort(); };
   }, [api, data.patient.patientId, retry, active]);
 
-  const recorded = useMemo(() => recordedTimeline(readings, data.currentMeal.baselineAt), [readings, data.currentMeal.baselineAt]);
+  const timelineOrigin = linkedMeal?.observedAt || data.currentMeal.baselineAt;
+  const recorded = useMemo(() => recordedTimeline(readings, timelineOrigin), [readings, timelineOrigin]);
   const baseline = recorded.points.find(point => point.minutes === 0)?.glucose ?? null;
   const future = useMemo(() => mockTimeline(baseline, data.currentMeal.baselineAt, scenario), [baseline, data.currentMeal.baselineAt, scenario]);
   const points = phase === 'recorded' ? recorded.points : future;
   const selectedIndex = selectedTime ? points.findIndex(point => point.observedAt === selectedTime) : -1;
-  const index = phase === 'recorded' && following ? points.length - 1 : Math.max(0, selectedIndex);
+  const index = phase === 'recorded' && following ? points.length - 1 : selectedTime?selectedIndex:0;
   const point = points[index];
   const sourceUnavailable = phase === 'recorded' && stream !== 'connected';
   const pattern = inspectPattern(points,index);
@@ -105,7 +113,7 @@ export default function TwinExperience({ data, api, fixedPhase, active = true, w
   function switchPhase(next: 'recorded' | 'vision') {
     setPhase(next); setPlaying(false); setAnimateSignal(false); setSelectedTime(null); setFollowing(next === 'recorded');
   }
-  function scrub(next: number) { setPlaying(false); setFollowing(false); setSelectedTime(points[next]?.observedAt ?? null); }
+  function scrub(next: number) { if(linkedMeal&&Date.parse(points[next]?.observedAt||'')!==Date.parse(linkedMeal.observedAt))onClearMeal?.();setForecastPreview(null);setPlaying(false); setFollowing(false); setSelectedTime(points[next]?.observedAt ?? null); }
   function chooseScenario(next: ScenarioId, jump=false) {
     setScenario(next);setPlaying(false);setAnimateSignal(false);setFollowing(false);
     const nextPoints=mockTimeline(baseline,data.currentMeal.baselineAt,next);
@@ -150,7 +158,7 @@ export default function TwinExperience({ data, api, fixedPhase, active = true, w
             <button className="button button-secondary" disabled={sourceUnavailable || index <= 0} onClick={() => scrub(index - 1)}>Previous sample</button>
             <button className="button button-secondary" disabled={sourceUnavailable || index >= points.length - 1} onClick={() => scrub(index + 1)}>Next sample</button>
           </>}
-          {phase === 'recorded' && <button className="button button-secondary" aria-pressed={following} disabled={sourceUnavailable} onClick={() => { setPlaying(false); setFollowing(true); }}>Follow latest</button>}
+          {phase === 'recorded' && <button className="button button-secondary" aria-pressed={following} disabled={sourceUnavailable} onClick={() => { onClearMeal?.(); setForecastPreview(null); setPlaying(false); setFollowing(true); }}>Follow latest</button>}
           <p>{reduced ? 'Reduced motion: use the slider or sample buttons.' : 'Replay speed: one sample per second. Not real elapsed time.'}</p>
         </div>}
       </>}
@@ -165,8 +173,13 @@ export default function TwinExperience({ data, api, fixedPhase, active = true, w
     }}>
       <summary aria-label={twinOpen ? 'Close 3D patient twin' : 'Open 3D patient twin'}><span>View patient twin</span><span aria-hidden="true">{twinOpen ? 'Close 3D' : 'Explore in 3D'}</span></summary>
       {twinOpen && active && <>
-        <BodyTwinPanel patientId={data.patient.patientId} glucose={baseline} modelScore={score} medications={data.patient.medications} signal={signal} phase="recorded" compact={cockpit} showOverlay={showOverlay} onOverlayChange={setShowOverlay} />
-        <button className="button button-secondary cockpit-motion-control" aria-pressed={animateSignal} disabled={reduced || signal.glucose === null || playing} onClick={() => setAnimateSignal(value => !value)}>{animateSignal ? 'Pause overlay motion' : 'Animate glucose overlay'}</button>
+        {forecastPreview && <div className="twin-source-context" role="status">
+          <div><strong>Experimental forecast · simulated</strong><p>{forecastPreview.glucose.toFixed(1)} mg/dL · +{forecastPreview.minutes} min from {utcLabel(forecastPreview.origin)}</p></div>
+          <button className="button button-secondary" onClick={()=>setForecastPreview(null)}>Return twin to recorded reading</button>
+        </div>}
+        {!forecastPreview && <p className="twin-source-context">Recorded glucose · selected sample</p>}
+        <BodyTwinPanel displayMode={forecastPreview ? 'forecast' : 'glucose'} patientId={data.patient.patientId} glucose={forecastPreview?.glucose ?? baseline} modelScore={forecastPreview ? null : score} medications={data.patient.medications} signal={forecastPreview ? glucoseSignal(forecastPreview.glucose, false, forecastPreview.rate) : signal} phase="recorded" compact={cockpit} showOverlay={showOverlay} onOverlayChange={setShowOverlay} />
+        {!forecastPreview && <button className="button button-secondary cockpit-motion-control" aria-pressed={animateSignal} disabled={reduced || signal.glucose === null || playing} onClick={() => setAnimateSignal(value => !value)}>{animateSignal ? 'Pause overlay motion' : 'Animate glucose overlay'}</button>}
       </>}
     </details>;
     return <section ref={studio} className="workspace-history-content" aria-label="Patient glucose history" data-testid="twin-experience" data-phase="recorded">
@@ -189,7 +202,7 @@ export default function TwinExperience({ data, api, fixedPhase, active = true, w
         {timeline}
         {anatomy}
       </>}
-      {active && <ReplayForecast api={api} patientId={data.patient.patientId} origin={point?.observedAt} unavailable={sourceUnavailable || Boolean(recorded.issue)} />}
+    {active && <ReplayForecast api={api} patientId={data.patient.patientId} origin={linkedMeal?.observedAt||point?.observedAt} unavailable={sourceUnavailable || Boolean(recorded.issue)||!point||Boolean(linkedMeal&&Date.parse(linkedMeal.observedAt)!==Date.parse(point?.observedAt||''))} onPreview={showForecastPreview} meal={linkedMeal} onClearMeal={onClearMeal} onForecastSelected={onForecastSelected}/>}
     </section>;
   }
 

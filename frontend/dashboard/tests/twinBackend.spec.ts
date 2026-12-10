@@ -1,6 +1,58 @@
 import { expect,test } from '@playwright/test';
 const api='http://127.0.0.1:18085/api';
 const origin='2026-10-30T12:00:00Z';
+
+test('week replay opens a held-out meal in the live fitted twin and saves a sourced carb estimate',async({page,request})=>{
+  test.setTimeout(150000);
+  await page.goto('/?patient=WEEK-001#patient-week');
+  async function inspect(panel:ReturnType<typeof page.locator>,name:string){
+    for(const width of [1440,400]){
+      await page.setViewportSize({width,height:900});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+      await panel.screenshot({path:test.info().outputPath(name+'-'+width+'.png')});
+    }
+    await page.setViewportSize({width:1440,height:1080});
+  }
+  const week=page.locator('#patient-week');
+  await expect(week).toContainText('12 meals for fitting');
+  await inspect(week,'patient-week');
+  await week.getByLabel('Inspect a held-out meal').selectOption('4');
+  await week.getByRole('button',{name:'Open this meal in the live twin'}).click();
+  const forecast=page.locator('#twin-forecast');
+  const response=page.waitForResponse(r=>r.url().endsWith('/twin/forecasts')&&r.request().method()==='POST',{timeout:75000});
+  await forecast.getByRole('button',{name:'Run & save twin forecast'}).click();
+  const saved=await(await response).json();
+  expect(saved.result.calibration).toBe('patient_fit');
+  expect(saved.meal.patientId).toBe('WEEK-001');
+  expect(saved.input.readings.at(-1).observedAt).toBe(saved.input.origin);
+  await page.goto('/?patient=WEEK-001#meal-context');
+  const form=page.locator('#meal-context');
+  await form.getByLabel('Score at mealtime (UTC)').fill(saved.input.origin.slice(0,16));
+  await form.getByLabel('Meal description',{exact:true}).fill('Roti and plain lentils');
+  await form.getByRole('button',{name:'Simulate this meal',exact:true}).click();
+  await expect(form.getByTestId('meal-simulation-score')).toHaveText(/^0\.\d{3}$/);
+  await form.getByRole('button',{name:'Use this meal in daily record'}).click();
+  const record=page.locator('#meal-records');
+  await record.getByText('Estimate carbohydrate from ingredients').click();
+  await record.getByLabel('Food or ingredient').selectOption('171844');
+  await record.getByLabel('Ingredient weight (g)').fill('50');
+  await record.getByRole('button',{name:'Add ingredient'}).click();
+  await expect(record.getByLabel('Meal carbohydrate (g)',{exact:true})).toHaveValue('23.2');
+  await record.getByLabel('Meal carbohydrate (g)',{exact:true}).fill('24');
+  await inspect(record,'ingredient-form');
+  const responseMeal=page.waitForResponse(r=>r.url().endsWith('/twin/meals')&&r.request().method()==='POST');
+  await record.getByRole('button',{name:'Save meal record'}).click();
+  const meal=await(await responseMeal).json();
+  expect(meal.carbEstimate.source).toBe('edited catalog estimate');
+  expect(meal.eventPrediction.status).toBe('available');
+  expect(Date.parse(meal.observedAt)).toBe(Date.parse(saved.input.origin));
+  const history=await(await request.get(api+'/patients/WEEK-001/twin/meals')).json();
+  expect(history.find((r:{mealId:string})=>r.mealId===meal.mealId).carbEstimate.items[0].food.id).toBe(171844);
+  await page.goto('/#forecast-benchmark');
+  const evidence=page.getByRole('table',{name:/BIG IDEAs Lab · logged meals/});
+  await expect(evidence).toBeVisible();
+  await inspect(evidence,'independent-cohort');
+});
 test.beforeAll(async({request})=>{
   for(const id of ['DEMO-001','DEMO-002'])for(let i=0;i<=8;i++){
     const response=await request.post(`${api}/cgm/events`,{data:{patientId:id,eventId:`twin-browser-${id}-${i}`,observedAt:new Date(Date.parse(origin)-(8-i)*15*60000).toISOString(),glucoseMgDl:(id==='DEMO-001'?130:170)+i*1.5,source:'synthetic-integration-test'}});
@@ -9,7 +61,7 @@ test.beforeAll(async({request})=>{
 });
 test('real services persist physiology, context and curves, keep event scoring independent',async({page,request})=>{
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('/?patient=DEMO-001#workspace');
+  await page.goto('/?patient=DEMO-001#phase-one-flow');
   await page.getByText('Glucose forecast at selected reading',{exact:true}).click();
   const panel=page.locator('.replay-forecast');
   await expect(panel.getByRole('button',{name:'Run & save twin forecast'})).toBeEnabled();
@@ -52,13 +104,112 @@ test('real services persist physiology, context and curves, keep event scoring i
   await page.unroute('**/twin/forecasts');
   await panel.getByRole('button',{name:'Run & save twin forecast'}).focus();await page.keyboard.press('Enter');
   await expect(panel.getByTestId('replay-forecast')).toBeVisible({timeout:65000});
-  await panel.getByText('Saved twin forecasts',{exact:true}).click();
+  await panel.locator('.saved-twin-history > summary').click();
   const download=page.waitForEvent('download');
   await panel.getByRole('button',{name:'Download saved twin JSON'}).first().click();
   await (await download).saveAs('../../tmp/twin-browser-export.json');
-  await page.getByText('View patient twin',{exact:true}).click();
   await expect(page.locator('#patient-twin canvas')).toBeVisible({timeout:30000});
   const score=await request.post(`${api}/patients/DEMO-001/refresh`);expect(score.ok()).toBe(true);
   expect((await score.json()).status).toBe('available');
   expect(errors).toEqual([]);
+});
+
+test('saved forecasts reopen into the same twin and patient changes clear their state',async({page,request})=>{
+  await page.goto('/?patient=DEMO-001#twin-forecast');
+  const panel=page.locator('.replay-forecast');
+  await expect(panel.getByRole('button',{name:'Run & save twin forecast'})).toBeVisible();
+  await panel.locator('.saved-twin-history > summary').click();
+  await expect(panel.getByRole('button',{name:'Open saved forecast'}).first()).toBeVisible();
+  const rows=await(await request.get(`${api}/patients/DEMO-001/twin/forecasts`)).json();
+  const count=rows.length;
+  await panel.getByRole('button',{name:'Open saved forecast'}).first().click();
+  await expect(panel.getByTestId('replay-forecast')).toHaveAttribute('data-forecast-origin',rows[0].result.origin);
+  const twin=page.locator('#patient-twin');
+  await expect(twin.getByTestId('anatomy-stage')).toHaveAttribute('data-status','ready');
+  await panel.getByRole('slider',{name:'Projected sample',exact:true}).fill('11');
+  await expect(twin.getByTestId('anatomy-stage')).toHaveAttribute('data-glucose',String(rows[0].result.curve[11].scenario));
+  await expect(twin).toContainText('Experimental forecast · simulated');
+  await panel.getByLabel('Curve shown on the twin').selectOption('baseline');
+  await expect(twin.getByTestId('anatomy-stage')).toHaveAttribute('data-glucose',String(rows[0].result.curve[11].baseline));
+  expect((await(await request.get(`${api}/patients/DEMO-001/twin/forecasts`)).json()).length).toBe(count);
+  await page.evaluate(()=>scrollTo(0,0));
+  await page.screenshot({path:test.info().outputPath('integrated_forecast_desktop.png'),fullPage:true});
+  await twin.getByRole('button',{name:'Return twin to recorded reading'}).click();
+  await expect(twin).toContainText('Recorded glucose · selected sample');
+  await expect(twin.getByTestId('anatomy-stage')).toHaveAttribute('data-glucose','142');
+  await panel.getByRole('link',{name:'View selected projection in twin'}).click();
+  await expect(twin.getByTestId('anatomy-stage')).toHaveAttribute('data-glucose',String(rows[0].result.curve[11].baseline));
+  await page.getByRole('button',{name:'Previous sample',exact:true}).click();
+  await expect(panel.getByTestId('replay-forecast')).toHaveCount(0);
+  await page.getByLabel('Synthetic scenario').selectOption('DEMO-002');
+  await panel.locator(':scope > summary').click();
+  await expect(panel.getByLabel('Additional carbohydrate (g)',{exact:true})).toHaveValue('0');
+  await expect(panel.getByTestId('replay-forecast')).toHaveCount(0);
+  await panel.locator('.saved-twin-history > summary').click();
+  await expect(panel).toContainText('No saved forecasts for this patient yet');
+  await page.setViewportSize({width:400,height:900});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.evaluate(()=>scrollTo(0,0));
+  await page.screenshot({path:test.info().outputPath('integrated_forecast_mobile.png'),fullPage:true});
+});
+
+test('a scored meal becomes a daily record, linked forecast and exact observed comparison',async({page,request})=>{
+  test.setTimeout(120000);
+  await page.goto('/?patient=DEMO-002#meal-context');
+  const meal=page.locator('#meal-context'),record=page.locator('#meal-records'),forecast=page.locator('#twin-forecast');
+  await meal.getByLabel('Meal description',{exact:true}).fill('Synthetic rice lunch for meal-chain test');
+  await meal.getByLabel('Total portion (g)',{exact:true}).fill('200');
+  await meal.getByRole('button',{name:'Simulate this meal',exact:true}).click();
+  await expect(meal.getByTestId('meal-simulation-score')).not.toHaveText('—');
+  await meal.getByRole('button',{name:'Use this meal in daily record'}).click();
+  await expect(record.getByLabel('Meal description for record',{exact:true})).toHaveValue('Synthetic rice lunch for meal-chain test');
+  await expect(record.getByLabel('Meal carbohydrate (g)',{exact:true})).toHaveValue('');
+  await record.getByLabel('Meal carbohydrate (g)',{exact:true}).fill('60');
+  await record.getByLabel('Meal status',{exact:true}).selectOption('recorded');
+  const savedResponse=page.waitForResponse(r=>r.url().endsWith('/twin/meals')&&r.request().method()==='POST');
+  await record.getByRole('button',{name:'Save meal record'}).click();
+  const savedMeal=await(await savedResponse).json();
+  expect(savedMeal.sourceSimulationId).toBeTruthy();expect(savedMeal.eventPrediction.status).toBe('available');
+  await record.getByRole('button',{name:'Forecast this meal'}).click();
+  await expect(forecast.getByLabel('Additional carbohydrate (g)',{exact:true})).toHaveValue('60');
+  await expect(forecast.getByLabel('Additional carbohydrate (g)',{exact:true})).toBeDisabled();
+  const forecastResponse=page.waitForResponse(r=>r.url().endsWith('/twin/forecasts')&&r.request().method()==='POST');
+  await forecast.getByRole('button',{name:'Run & save twin forecast'}).click();
+  const frozen=await(await forecastResponse).json();
+  expect(frozen.mealId).toBe(savedMeal.mealId);expect(frozen.prospective).toBe(true);
+  expect(frozen.input.context.filter((c:any)=>c.observedAt===frozen.input.origin&&c.carbsGrams!=null)).toHaveLength(0);
+  await expect(forecast.getByTestId('replay-forecast')).toBeVisible();
+  await forecast.getByRole('link',{name:'Compare with later readings'}).click();
+  const comparison=page.getByTestId('forecast-comparison');
+  await expect(comparison).toContainText('0 evaluated pairs');
+  for(const [minutes,value] of [[30,200],[120,150]]){
+    const result=await request.post(`${api}/cgm/events`,{data:{patientId:'DEMO-002',eventId:`meal-chain-${minutes}`,observedAt:new Date(Date.parse(origin)+minutes*60000).toISOString(),glucoseMgDl:value,source:'synthetic-meal-chain-test'}});expect(result.status()).toBe(202);
+  }
+  await expect(comparison).toContainText('2 evaluated pairs',{timeout:15000});
+  await expect(comparison.getByRole('row').filter({hasText:'+60 min'})).toContainText('missing');
+  const actual=await(await request.get(`${api}/patients/DEMO-002/twin/forecasts/${frozen.forecastId}/comparison`)).json();
+  const expected=(Math.abs(frozen.result.curve[5].scenario-200)+Math.abs(frozen.result.curve[23].scenario-150))/2;
+  expect(actual.mae).toBeCloseTo(expected,8);
+  expect(await(await request.get(`${api}/patients/DEMO-002/twin/forecasts/${frozen.forecastId}`)).json()).toEqual(frozen);
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download forecast comparison'}).click();
+  expect((await download).suggestedFilename()).toContain(frozen.forecastId);
+  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:'../../docs/screenshots/meal_chain_comparison_desktop.png',fullPage:true});
+  await page.reload();await expect(comparison).toContainText('2 evaluated pairs');
+  await page.getByRole('navigation',{name:'Patient workflow'}).getByRole('link',{name:/Meal & score/}).click();
+  await expect(record.locator('.meal-record-list')).toContainText('60 g carbohydrate');
+  await record.getByLabel('Meal description for record',{exact:true}).fill('Synthetic next-day breakfast');
+  await record.getByLabel('Meal time (UTC)',{exact:true}).fill('2026-10-31T08:00');
+  await record.getByLabel('Meal carbohydrate (g)',{exact:true}).fill('25');
+  await record.getByLabel('Meal status',{exact:true}).selectOption('planned');
+  await record.getByRole('button',{name:'Save meal record'}).click();
+  await expect(record.locator('.meal-record-list')).toContainText('next-day breakfast');
+  await record.getByRole('button',{name:'Forecast this meal'}).click();
+  await expect(forecast.getByRole('button',{name:'Run & save twin forecast'})).toBeDisabled();
+  await expect(page.locator('.workspace-history-content')).toContainText('No recorded glucose sample matches this meal timestamp');
+  await page.setViewportSize({width:400,height:900});
+  await page.getByRole('navigation',{name:'Patient workflow'}).getByRole('link',{name:/Meal & score/}).click();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await record.screenshot({path:'../../docs/screenshots/meal_chain_record_mobile.png'});
+  await page.getByLabel('Synthetic scenario').selectOption('DEMO-001');
+  await expect(record.locator('.meal-record-list')).toHaveCount(0);
 });

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Overview, Evidence, ValidationRoadmap } from "./site/SitePages";
-import { useSiteLocation, type Destination } from "./site/location";
+import { useSiteLocation, locationPatient, type Destination } from "./site/location";
 import "./site/site.css";
 import { gsap, useGSAP, easeOut } from './motion/gsap';
 import type { DashboardData, Prediction, Readiness } from "./types";
@@ -14,6 +14,9 @@ import './site/integrated.css';
 import ThemeToggle from './site/ThemeToggle';
 import SectionLoadBoundary from './site/SectionLoadBoundary';
 import './site/workspace.css';
+import PatientWeek from './workflow/PatientWeek';
+import MealRecords, {type MealDraft,type MealRecord} from './meal/MealRecords';
+import ForecastFollowUp from './workflow/ForecastFollowUp';
 import './anatomy/patientCockpit.css';
 const TwinExperience = lazy(() => import('./anatomy/TwinExperience'));
 const WorkspaceScenarios = lazy(() => import('./anatomy/WorkspaceScenarios'));
@@ -30,7 +33,7 @@ const workspaceSections = [
 ] as const;
 
 const API = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
-const initialPatientId = new URLSearchParams(window.location.search).get("patient") === "DEMO-002" ? "DEMO-002" : "DEMO-001";
+const initialPatientId = locationPatient();
 const connectionUnavailable = "The patient service is unavailable. Try reconnecting in a moment.";
 const demoSessionEnded = "Your demo session ended. Retry connection to start a fresh session.";
 
@@ -70,6 +73,10 @@ function App() {
   const [notice, setNotice] = useState("");
   const [newAttemptRevision, setNewAttemptRevision] = useState(0);
   const [readiness, setReadiness] = useState<Readiness | null>(null);
+  const [mealDraft,setMealDraft]=useState<MealDraft|null>(null);
+  const [linkedMeal,setLinkedMeal]=useState<MealRecord|null>(null);
+  const [activeForecastId,setActiveForecastId]=useState<string|null>(null);
+  useEffect(()=>{setMealDraft(null);setLinkedMeal(null);setActiveForecastId(null);},[patientId]);
   const activePatient = useRef(patientId);
   const loadVersion = useRef(0);
   const publicSession = useRef(false);
@@ -214,8 +221,10 @@ function App() {
           }
         }}><option value="">Choose a section</option>{workspaceSections.map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       </nav>
+      {patientId === 'WEEK-001' ? <PatientWeek api={API+'/api'} onSelect={meal=>{setLinkedMeal(meal);setActiveForecastId(null);location.hash='twin-forecast';}}/>
+        : !data.publicDemoSession && prediction.reason !== 'module_preview_no_model' && <a href="?patient=WEEK-001#patient-week">Explore the seven-day personalization replay</a>}
       <section id="phase-one-flow" className="cockpit-history-panel" aria-label="Glucose history">
-        {workspaceVisited && <TwinExperience key={data.patient.patientId + (data.currentMeal.baselineAt || '')} data={data} api={`${API}/api`} fixedPhase="recorded" active={site.destination === 'workspace'} workspaceCompact cockpit />}
+        {workspaceVisited && <TwinExperience key={data.patient.patientId + (data.currentMeal.baselineAt || '')} data={data} api={`${API}/api`} fixedPhase="recorded" active={site.destination === 'workspace'} workspaceCompact cockpit linkedMeal={linkedMeal?.patientId===patientId?linkedMeal:null} onClearMeal={()=>setLinkedMeal(null)} onForecastSelected={setActiveForecastId} />}
         <PhaseOneFlow key={patientId} api={`${API}/api`} patientId={patientId} revision={`${data.journal?.predictionId || ''}-${data.journal?.outcome.receivedSamples || 0}-${data.journal?.reviewState || ''}`} connected={!connectionError} onReadiness={setReadiness} onScore={() => void scoreCurrentMeal()} scoring={refreshing} linkToScore compact simplified />
       </section>
       <section className="workspace-mode" aria-label="Data source and service status"><strong>{prediction.reason === 'module_preview_no_model' || data.patient.displayName.startsWith('PREVIEW ONLY') ? 'PREVIEW · synthetic case · scoring unavailable' : data.publicDemoSession ? 'YOUR SYNTHETIC DEMO SESSION' : 'SYNTHETIC RESEARCH DEMO'}</strong><div className="workspace-services"><span>{connectionError ? 'Patient API disconnected' : 'Patient API connected'}</span><span>{connectionError || !readiness ? 'Model status unconfirmed' : readiness.model.status === 'ready' ? 'Model ready' : 'Model unavailable'}</span></div></section>
@@ -239,9 +248,11 @@ function App() {
 
       <MealScore data={data} readiness={readiness} connected={!connectionError} busy={refreshing}
         notice={notice} error={actionError} onScore={() => void scoreCurrentMeal()} />
+      <ForecastFollowUp key={patientId} api={API+"/api"} patientId={patientId} selectedId={activeForecastId} active={site.destination === "workspace" && site.anchor === "forecast-followup"}/>
       <div id="workflow-section"><ResearchWorkflow key={data.patient.patientId} api={`${API}/api`} patientId={data.patient.patientId} refreshKey={data.journal?.predictionId || ''} newAttemptRevision={newAttemptRevision} onSaved={load} connected={!connectionError} currentData={data} /></div>
       <section className="workspace-experiments" aria-label="Optional research experiments">
-        <MealSimulator key={`meal-form-${patientId}-${data.currentMeal.baselineAt}`} data={data} api={`${API}/api`} ready={enoughHistory} active={site.destination==='workspace'} />
+        <MealSimulator key={`meal-form-${patientId}-${data.currentMeal.baselineAt}`} data={data} api={`${API}/api`} ready={enoughHistory} connected={!connectionError} onRecord={draft=>{setMealDraft(draft);location.hash='meal-records';}} active={site.destination==='workspace'} />
+            <MealRecords key={`meal-records-${patientId}`} api={`${API}/api`} patientId={patientId} baselineAt={data.currentMeal.baselineAt} draft={mealDraft} connected={!connectionError} onSelect={meal=>{setLinkedMeal(meal);setActiveForecastId(null);location.hash='twin-forecast';}}/>
         <WorkspaceScenarios key={`scenarios-${patientId}`} data={data} api={`${API}/api`} active={site.destination==='workspace'} />
       </section>
 

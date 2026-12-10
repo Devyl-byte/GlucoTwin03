@@ -20,6 +20,8 @@ public class DemoPatientService {
     private final ObjectMapper mapper;
     private final Map<String, JsonNode> roots = new LinkedHashMap<>();
     private final Map<String, List<CgmReading>> startingReadings = new LinkedHashMap<>();
+    @Value("${glucotwin.public-demo.enabled:false}")
+    private boolean publicDemo;
     @Value("${SIMULATED_MEAL_TIME:2026-10-30T12:00:00Z}")
     private String baselineAt = "2026-10-30T12:00:00Z";
 
@@ -27,7 +29,8 @@ public class DemoPatientService {
 
     @PostConstruct
     void load() throws IOException {
-        for (String fixture : List.of("demo_patient_001.json", "demo_patient_002.json")) {
+        for (String fixture : List.of("demo_patient_001.json", "demo_patient_002.json", "patient-week.json")) {
+            if (publicDemo && fixture.equals("patient-week.json")) continue;
             JsonNode root = mapper.readTree(new ClassPathResource(fixture).getInputStream());
             if (!root.path("provenance").path("synthetic").asBoolean(false)
                     || root.path("provenance").path("containsRealPatientData").asBoolean(true)) {
@@ -60,12 +63,16 @@ public class DemoPatientService {
     public Map<String, Object> meal(String patientId) {
         Map<String, Object> meal = mapper.convertValue(mealNode(patientId), new TypeReference<>() {});
         meal.put("mealId", mealId(patientId));
-        meal.put("baselineAt", baselineAt().toString());
+        meal.put("baselineAt", baselineAt(patientId).toString());
         meal.put("clockMode", "synthetic_replay");
         return meal;
     }
     public Instant baselineAt() { return Instant.parse(baselineAt); }
-    public String mealId(String patientId) { return patientId + "-MEAL-" + baselineAt().toEpochMilli(); }
+    public Instant baselineAt(String patientId) {
+        var value = mealNode(patientId).get("baselineAt");
+        return value == null ? baselineAt() : Instant.parse(value.asText());
+    }
+    public String mealId(String patientId) { return patientId + "-MEAL-" + baselineAt(patientId).toEpochMilli(); }
     public List<PatientSummary> patients() {
         return roots.keySet().stream().map(id -> new PatientSummary(id, patientNode(id).path("displayName").asText())).toList();
     }

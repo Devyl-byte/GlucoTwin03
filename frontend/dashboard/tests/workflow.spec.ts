@@ -11,10 +11,12 @@ test('save, partial/gapped/complete follow-up, review, historical version and bo
   const workflow = page.getByRole('region', { name: 'Follow-up' });
   await openDisclosure(page, '.workspace-worklist');
   const worklist = page.getByRole('region', { name: 'Patient worklist', exact: true });
+  await page.getByText('Browse patient worklist',{exact:true}).click();
   await expect(worklist.getByText('Loading patient worklist…', { exact: true })).toBeVisible();
   await expect(worklist.getByRole('button', { name: 'DEMO-001', exact: true })).toBeVisible();
   await page.unroute('**/api/worklist');
   await expect(worklist).toContainText('Already ≥180 at baseline');
+  await steps.getByRole('link',{name:/Follow-up/}).click();
   await expect(workflow).toContainText('No scoring attempts saved');
   const score = page.getByRole('button', { name: /Score & save/ });
   await score.click();
@@ -77,7 +79,9 @@ test('save, partial/gapped/complete follow-up, review, historical version and bo
   await worklist.getByRole('button', { name: 'DEMO-002', exact: true }).click();
   await expect(page.getByLabel('Synthetic scenario')).toHaveValue('DEMO-002');
   await expect(workflow).toContainText('No scoring attempts saved');
+  await steps.getByRole('link',{name:/Meal & score/}).click();
   await page.getByRole('button', { name: /Score & save/ }).click();
+  await steps.getByRole('link',{name:/Follow-up/}).click();
   await openDisclosure(page,'.demo-controls');
   await workflow.getByRole('button', { name: 'Replay first 45 minutes' }).click();
   await expect(workflow.locator('.outcome-summary')).toContainText('Event observed in samples');
@@ -92,6 +96,8 @@ test('mobile keyboard review and workflow dependency failure/recovery', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#workspace');
   const workflow = page.getByRole('region', { name: 'Follow-up' });
+  const steps=page.getByRole('navigation',{name:'Patient workflow'});
+  await steps.getByRole('link',{name:/Follow-up/}).click();
   await openDisclosure(page,'.journal-technical');
   await expect(workflow.locator('.record-id')).toBeVisible();
   const longNote = ('TEST ONLY: keyboard review on narrow screen. ' + 'Synthetic review context with a long note. '.repeat(50)).slice(0, 1000);
@@ -107,11 +113,15 @@ test('mobile keyboard review and workflow dependency failure/recovery', async ({
   await openDisclosure(page, '.workspace-worklist');
   await expect(page.getByRole('button', { name: 'Retry worklist' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save scoring attempt' })).toHaveCount(0);
+  await steps.getByRole('link',{name:/Meal & score/}).click();
   await expect(page.getByRole('button', { name: /Score & save/ })).toBeEnabled();
   await page.getByRole('region', { name: 'Follow-up' }).screenshot({ path: test.info().outputPath('workflow_error_mobile.png') });
   await page.unroute('**/api/worklist');
   await page.getByRole('button', { name: 'Retry worklist' }).click();
+  await steps.getByRole('link',{name:/Meal & score/}).click();
   await expect(page.getByRole('button', { name: /Score & save/ })).toBeEnabled();
+  await steps.getByRole('link',{name:/Follow-up/}).click();
+  await steps.getByRole('link',{name:/Follow-up/}).click();
   await openDisclosure(page,'.journal-technical');
   await expect(page.locator('.record-id')).toBeVisible();
 });

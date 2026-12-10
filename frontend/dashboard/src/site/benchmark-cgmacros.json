@@ -1,0 +1,90 @@
+{
+  "source": "CGMacros v1.0.0",
+  "sourceUrl": "https://physionet.org/content/cgmacros/1.0.0/",
+  "archiveSha256": "05c8b0e6f1a2757050aced55ce4bf6ab2ac9b30f2fd8ca193056812d9c621d4d",
+  "license": "CC BY-NC-SA 4.0",
+  "modelVersion": "physiology-ukf-1",
+  "cohort": "Study-defined type 2 diabetes group",
+  "patients": 14,
+  "patientsWithPairs": 14,
+  "candidates": 455,
+  "forecasts": 230,
+  "mealsWithPairs": 229,
+  "exclusions": {
+    "insufficientConfirmedHistory": 33,
+    "missingOrInvalidCarbohydrates": 1,
+    "noRecentConfirmedBaseline": 158,
+    "overlappingMeal": 33
+  },
+  "horizons": [
+    {
+      "minutes": 30,
+      "missing": 1,
+      "conflicting": 0,
+      "matched": 229,
+      "persistenceMae": 28.25589519650655,
+      "cgmOnlyMae": 43.37486106724522,
+      "mealAwareMae": 44.05045167728926,
+      "pairedDifference95": [
+        10.085453807920697,
+        22.057047979356103
+      ],
+      "breakpointTargets": {
+        "matched": 31,
+        "persistenceMae": 28.70967741935484,
+        "cgmOnlyMae": 39.735006016303196,
+        "mealAwareMae": 46.67753738970196
+      }
+    },
+    {
+      "minutes": 60,
+      "missing": 3,
+      "conflicting": 0,
+      "matched": 227,
+      "persistenceMae": 48.1647577092511,
+      "cgmOnlyMae": 70.48177540630512,
+      "mealAwareMae": 52.948140466275696,
+      "pairedDifference95": [
+        -3.18016373834579,
+        13.113418114253577
+      ],
+      "breakpointTargets": {
+        "matched": 35,
+        "persistenceMae": 46.65714285714286,
+        "cgmOnlyMae": 56.64735736153683,
+        "mealAwareMae": 55.64808017732868
+      }
+    },
+    {
+      "minutes": 120,
+      "missing": 3,
+      "conflicting": 0,
+      "matched": 227,
+      "persistenceMae": 54.48193832599119,
+      "cgmOnlyMae": 76.02277595085053,
+      "mealAwareMae": 51.88595756069873,
+      "pairedDifference95": [
+        -12.98176265090081,
+        7.073477857091704
+      ],
+      "breakpointTargets": {
+        "matched": 32,
+        "persistenceMae": 62.0625,
+        "cgmOnlyMae": 88.5062721255709,
+        "mealAwareMae": 60.22733512765532
+      }
+    }
+  ],
+  "method": {
+    "sensor": "Dexcom G6 Pro",
+    "historyMinutes": 120,
+    "minimumDistinctBreakpoints": 6,
+    "maximumSourceAgeMinutes": 15,
+    "referenceGlucose": 110,
+    "hba1c": 7,
+    "slowFraction": 0.5,
+    "carbs": "Published Carbs field as reported; assumed known at the meal",
+    "history": "Integer slope changes in the minute series, available after the next detected knot and its following minute, carried forward on a 5-minute grid",
+    "targets": "Exact horizon timestamps from the released minute grid, including interpolation; breakpoint-only sensitivity subset"
+  }
+}

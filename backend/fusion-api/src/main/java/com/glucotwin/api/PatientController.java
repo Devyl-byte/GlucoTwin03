@@ -42,7 +42,7 @@ public class PatientController {
         requireKnown(id);
         sessions.open(request, response);
         var readings = cgm.readings(id);
-        List<CgmReadingView> history = journal.history(readings).stream()
+        List<CgmReadingView> history = journal.history(id, readings).stream()
             .map(r -> new CgmReadingView(cgm.eventId(r), r.getObservedAt(), r.getGlucoseMgDl(), r.getSource())).toList();
         JournalView saved = journal.latest(id, readings);
         return new PatientView(demo.patient(id), demo.meal(id), history, saved.prediction(), saved, sessions.enabled());

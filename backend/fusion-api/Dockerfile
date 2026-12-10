@@ -2,7 +2,11 @@ FROM maven:3.9.11-eclipse-temurin-21 AS build
 WORKDIR /workspace
 COPY backend/fusion-api/pom.xml ./pom.xml
 COPY backend/fusion-api/src ./src
-RUN mvn -B -DskipTests package
+RUN --mount=type=secret,id=build_ca \
+    if [ -f /run/secrets/build_ca ]; then \
+      keytool -importcert -noprompt -trustcacerts -alias local-build-maven-ca \
+        -file /run/secrets/build_ca -cacerts -storepass changeit; \
+    fi && mvn -B -DskipTests package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app

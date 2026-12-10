@@ -58,6 +58,7 @@ export default function CaseSummary({ data, headingRef, onPatient }: Props) {
       <label className="case-switcher">Switch patient
         <select id="patient-select" aria-label="Synthetic scenario" value={patient.patientId} onChange={event => onPatient(event.target.value)}>
           <option value="DEMO-001">Patient 001</option><option value="DEMO-002">Patient 002</option>
+          {patient.patientId === "WEEK-001" && <option value="WEEK-001">Seven-day patient</option>}
         </select>
       </label>
     </header>

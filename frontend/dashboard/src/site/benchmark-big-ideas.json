@@ -1,0 +1,46 @@
+{
+  "source": "BIG IDEAs Lab v1.1.3",
+  "sourceUrl": "https://physionet.org/content/big-ideas-glycemic-wearable/1.1.3/",
+  "modelVersion": "physiology-ukf-1",
+  "candidateMeals": 705,
+  "issued": 386,
+  "excludedHeaderlessFoodLogs": 1,
+  "horizons": [
+    {
+      "minutes": 30,
+      "matched": 384,
+      "patients": 14,
+      "persistenceMae": 17.934895833333332,
+      "cgmOnlyMae": 16.57569670287284,
+      "mealAwareMae": 50.292630838520104,
+      "pairedDifference95": [
+        24.26704264111474,
+        39.97892158157363
+      ]
+    },
+    {
+      "minutes": 60,
+      "matched": 382,
+      "patients": 14,
+      "persistenceMae": 26.672774869109947,
+      "cgmOnlyMae": 22.231407973020165,
+      "mealAwareMae": 65.5041145744283,
+      "pairedDifference95": [
+        28.230557480073717,
+        48.75272972711662
+      ]
+    },
+    {
+      "minutes": 120,
+      "matched": 379,
+      "patients": 14,
+      "persistenceMae": 21.70712401055409,
+      "cgmOnlyMae": 18.068664833901533,
+      "mealAwareMae": 39.28391152526456,
+      "pairedDifference95": [
+        11.595414095266042,
+        23.084875207024098
+      ]
+    }
+  ]
+}

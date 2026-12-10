@@ -1,0 +1,16 @@
+services:
+  spring:
+    build:
+      secrets:
+        - build_ca
+  ml-service:
+    build:
+      secrets:
+        - build_ca
+  dashboard:
+    build:
+      secrets:
+        - build_ca
+secrets:
+  build_ca:
+    file: ./.local-certs/maven-root.pem

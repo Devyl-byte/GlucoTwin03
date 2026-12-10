@@ -29,11 +29,21 @@ public class JournalService {
     }
 
     public List<CgmReading> history(String patientId) {
-        return history(cgm.readings(patientId));
+        return history(patientId, cgm.readings(patientId));
     }
 
-    List<CgmReading> history(List<CgmReading> readings) {
-        Instant t0 = demo.baselineAt();
+    List<CgmReading> history(String patientId, List<CgmReading> readings) {
+        Instant origin = demo.baselineAt(patientId);
+        var rows = history(readings, origin);
+        if (!patientId.equals("WEEK-001")) return rows;
+        return rows.stream().filter(r -> Duration.between(r.getObservedAt(), origin).toSeconds() % 900 == 0).toList();
+    }
+
+    List<CgmReading> history(String patientId, Instant origin) {
+        return history(cgm.readings(patientId), origin);
+    }
+
+    private List<CgmReading> history(List<CgmReading> readings, Instant t0) {
         var unique = new LinkedHashMap<String, CgmReading>();
         readings.stream().filter(row -> !row.getObservedAt().isAfter(t0) && !row.getObservedAt().isBefore(t0.minus(Duration.ofMinutes(120))))
             .forEach(row -> unique.putIfAbsent(row.getObservedAt() + "/" + row.getGlucoseMgDl(), row));
@@ -43,7 +53,7 @@ public class JournalService {
     public List<String> quality(List<CgmReading> history) {
         return quality(history, demo.baselineAt());
     }
-    private List<String> quality(List<CgmReading> history, Instant baselineAt) {
+    List<String> quality(List<CgmReading> history, Instant baselineAt) {
         var issues = new ArrayList<String>();
         var expected = new HashSet<Instant>();
         for (int minute = 0; minute <= 120; minute += 15) {
@@ -75,7 +85,7 @@ public class JournalService {
         try {
             var row = new JournalEntry();
             row.predictionId = UUID.randomUUID().toString(); row.patientId = sessions.storageKey(patientId); row.mealId = demo.mealId(patientId);
-            row.baselineAt = demo.baselineAt(); row.inputHash = hash(input);
+            row.baselineAt = demo.baselineAt(patientId); row.inputHash = hash(input);
             // Recheck after inference: observations arriving while a model call runs
             // cannot be counted as prospectively collected after the issued result.
             var existing = cgm.readings(patientId);
@@ -104,7 +114,7 @@ public class JournalService {
 
     JournalView latest(String patientId, List<CgmReading> readings) {
         var latest = latestEntry(patientId);
-        return view(latest, patientId, latest, readings, inputSnapshot(patientId, history(readings)));
+        return view(latest, patientId, latest, readings, inputSnapshot(patientId, history(patientId, readings)));
     }
     public JournalView get(String predictionId) {
         String prefix = sessions.storageKey("");
@@ -115,7 +125,7 @@ public class JournalService {
             throw new IllegalArgumentException("Unknown saved prediction");
         }
         var readings = cgm.readings(patientId);
-        return view(entry, patientId, latestEntry(patientId), readings, inputSnapshot(patientId, history(readings)));
+        return view(entry, patientId, latestEntry(patientId), readings, inputSnapshot(patientId, history(patientId, readings)));
     }
     public List<JournalView> worklist() { return demo.patients().stream().map(p -> latest(p.patientId())).toList(); }
     public List<JournalView> historyEntries(String patientId) {
@@ -123,7 +133,7 @@ public class JournalService {
         var saved = entries.findByPatientIdOrderBySequenceDesc(sessions.storageKey(patientId));
         if (saved.isEmpty()) return List.of();
         var readings = cgm.readings(patientId);
-        var input = inputSnapshot(patientId, history(readings));
+        var input = inputSnapshot(patientId, history(patientId, readings));
         return saved.stream().map(row -> view(row, patientId, latest, readings, input)).toList();
     }
 
@@ -162,7 +172,7 @@ public class JournalService {
         try {
             JsonNode input = row == null ? currentInput : mapper.readTree(row.snapshotJson);
             PredictionResponse prediction = row == null ? PredictionResponse.pending() : prediction(row);
-            Instant t0 = row == null ? demo.baselineAt() : row.baselineAt;
+            Instant t0 = row == null ? demo.baselineAt(patientId) : row.baselineAt;
             var savedHistory = new ArrayList<CgmReading>();
             for (JsonNode r : input.path("cgmHistory")) savedHistory.add(new CgmReading(r.path("eventId").asText(), patientId, Instant.parse(r.path("observedAt").asText()), r.path("glucoseMgDl").asDouble(), r.path("source").asText(), null));
             var bases = savedHistory.stream().filter(r -> r.getObservedAt().equals(t0)).map(CgmReading::getGlucoseMgDl).distinct().toList();

@@ -23,7 +23,7 @@ type Props = {
   phase?: 'recorded' | 'vision';
   instanceKey?: string;
   compact?: boolean;
-  displayMode?: 'glucose'|'meal_score';
+  displayMode?: 'glucose'|'meal_score'|'forecast';
   showOverlay: boolean;
   onOverlayChange: (visible: boolean) => void;
   children?: React.ReactNode;
@@ -151,7 +151,7 @@ export default function BodyTwinPanel({ patientId, glucose, modelScore, medicati
   const keyboardAction = (event: React.MouseEvent) => event.detail === 0;
   return <section className={`anatomy${compact ? ' anatomy-compact' : ''}`} aria-labelledby={`${idPrefix}-title`}>
     <div className="anatomy-heading">
-      <div><p className="eyebrow">THE VIRTUAL PATIENT</p><h2 id={`${idPrefix}-title`}>{displayMode==='meal_score'?'Your meal what-if twin':'Inside the glucose story'}</h2><p className="anatomy-subtitle">{displayMode==='meal_score'?'The aura shows model-score context, not predicted glucose. Explore the organs behind the meal response.':'Glucose drives the overlay. Zoom in to explore the pancreas and connected structures.'}</p></div>
+      <div><p className="eyebrow">THE VIRTUAL PATIENT</p><h2 id={`${idPrefix}-title`}>{displayMode==='meal_score'?'Your meal what-if twin':displayMode==='forecast'?'The projected response':'Inside the glucose story'}</h2><p className="anatomy-subtitle">{displayMode==='meal_score'?'The aura shows model-score context, not predicted glucose. Explore the organs behind the meal response.':displayMode==='forecast'?'The selected simulation sample drives the body glow. Organ function is not measured or simulated by this view.':'Glucose drives the overlay. Zoom in to explore the pancreas and connected structures.'}</p></div>
       <div className="tour-entry"><span className="anatomy-mode">ILLUSTRATIVE 3D ANATOMY</span>{FEATURES.guidedAnatomyTour && <button className="button button-secondary" onClick={event => tourStep(0, keyboardAction(event))}>{tourIndex === null ? 'Start guided tour' : 'Restart tour'}</button>}</div>
     </div>
     {children}
@@ -202,7 +202,7 @@ export default function BodyTwinPanel({ patientId, glucose, modelScore, medicati
           </div>
           {status === 'ready' && !isolated && <div className="twin-signal-key">
             {compact ? (showOverlay && signal?.glucose != null
-              ? <><span className="atlas-reading-label">Selected glucose</span><strong className="atlas-reading">{signal.glucose.toFixed(0)} <small>mg/dL</small></strong></>
+              ? <><span className="atlas-reading-label">{displayMode === 'forecast' ? 'Simulated glucose' : 'Selected glucose'}</span><strong className="atlas-reading">{signal.glucose.toFixed(0)} <small>mg/dL</small></strong></>
               : <strong>{showOverlay ? 'Glucose overlay unavailable' : 'Glucose overlay off'}</strong>) : <><strong style={{ color: showOverlay ? signal?.color : undefined }}>{!showOverlay ? 'ANATOMY COLORS / OVERLAY HIDDEN' : displayMode==='meal_score'?'MEAL WHAT-IF SCORE CONTEXT':phase === 'vision' ? 'SIMULATED GLUCOSE OVERLAY' : 'RECORDED GLUCOSE OVERLAY'}</strong><span>{showOverlay ? displayMode==='meal_score'?<>Score flag, not glucose forecast<br/>Natural organ tissue colors</>:<>Overlay brightness tracks glucose<br/>Paths are schematic, not blood vessels</> : <>Approximate natural tissue colors<br/>Body glow hidden</>}<br/>Organ colors do not indicate health</span></>}
           </div>}
           <div className="atlas-tools" role="group" aria-label="3D view controls">
