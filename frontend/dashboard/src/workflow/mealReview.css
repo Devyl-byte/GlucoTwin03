@@ -1,0 +1,94 @@
+/* Shared clinical chart surfaces for the meal estimate and the observed follow-up. */
+.motion-dashboard .meal-review-screen {
+  margin: 28px 0;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.motion-dashboard #score-step, .motion-dashboard #workflow-section { scroll-margin-top: 102px; }
+.motion-dashboard .meal-review-heading {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center;
+  column-gap: 12px; margin: 0 0 14px;
+}
+.motion-dashboard .meal-review-heading h2 { margin: 0; font-size: 1.65rem; line-height: 1.22; font-weight: 650; letter-spacing: -.03em; }
+.meal-review-heading a { grid-column: 2; grid-row: 1; }
+.motion-dashboard .meal-review-heading p { grid-column: 1 / -1; grid-row: 2; margin: 0; font-size: .875rem; color: var(--muted-foreground); }
+.meal-review-heading a, .followup-start { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); font-size: .875rem; font-weight: 600; text-underline-offset: 3px; }
+.meal-score-sheet,.clinical-followup .journal-layout,.clinical-followup .journal-empty {
+  border: 1px solid var(--border); border-radius: 12px; background: var(--card);
+}
+.meal-score-sheet { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); }
+.meal-score-decision, .meal-factors { min-width: 0; }
+.meal-score-result,.meal-factors { padding: 20px 24px; }
+.meal-factors { border-inline-start: 1px solid var(--border); }
+.meal-review-screen h3 { font-size: 1.075rem; line-height: 1.4; font-weight: 650; letter-spacing: -.01em; margin: 0; }
+.meal-result-heading { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.meal-state { color: var(--muted-foreground); font-size: .8125rem; }
+.clinical-score-value { display: flex; gap: 8px; align-items: baseline; margin: 10px 0 12px; }
+.motion-dashboard .clinical-score-value .score-reading { color: var(--foreground); font-size: 2.65rem; font-weight: 650; letter-spacing: -.035em; line-height: 1.1; }
+.clinical-score-value > span,.meal-scale-key { color: var(--muted-foreground); font-size: .8125rem; }
+.meal-scale-track { height: 7px; position: relative; margin: 4px 0 5px; background: var(--muted); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--border); }
+.meal-scale-track i { display: block; height: 100%; background: var(--primary); border-radius: 4px; }
+.meal-scale-track b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--foreground); transform: translateX(-1px); }
+.meal-scale-key { display: flex; justify-content: space-between; gap: 4px; }
+.meal-review-screen :is(.meal-score-result,.meal-score-action,.meal-factors,.observed-heading,.followup-observations) p {
+  color: var(--muted-foreground); font-size: .9375rem; line-height: 1.45; margin: 7px 0;
+}
+.meal-score-result p.meal-score-interpretation { font-weight: 600; color: var(--foreground); margin-top: 12px; }
+.meal-review-screen .meal-definition { border-top: 1px solid var(--border); margin: 12px 0 0; }
+.meal-definition > summary,.clinical-followup .workspace-disclosure > summary {
+  align-content: center; min-height: 44px; box-sizing: border-box; padding: 8px 0;
+  font-size: .9375rem; line-height: 1.45; font-weight: 600; color: var(--primary); cursor: pointer;
+}
+.motion-dashboard .clinical-score .meal-score-action {
+  display: block; margin: 0; border: 0; border-top: 1px solid var(--border); border-radius: 0 0 0 12px;
+  padding: 12px 24px; background: var(--muted); text-align: start;
+}
+.meal-review-screen .meal-score-action p { font-size: .875rem; }
+.meal-review-screen a { color: var(--primary); text-underline-offset: 3px; }
+.meal-review-screen button.button { min-height: 44px; font-size: .9375rem; }
+.meal-score-action .score-button { margin: 4px 0; }
+.meal-review-screen .meal-score-action .action-error { color: var(--destructive); }
+.meal-factor-rows { list-style: none; padding: 0; margin: 12px 0; border-top: 1px solid var(--border); }
+.meal-factor-rows li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: .9375rem; }
+.meal-factor-rows span { overflow-wrap: anywhere; }
+.meal-factor-rows strong { color: var(--muted-foreground); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+
+.motion-dashboard [data-destination=workspace] .research-workflow.clinical-followup {
+  border: 0; box-shadow: none; background: none; padding: 0; border-radius: 0; margin: 28px 0;
+}
+.clinical-followup .journal-layout { padding: 18px 24px 0; }
+.clinical-followup .journal-detail .journal-detail-heading { margin: 0 0 4px; }
+.clinical-followup .journal-detail-heading p { margin: 0; font-size: .875rem; color: var(--muted-foreground); font-weight: 500; }
+.clinical-followup .followup-observations { padding: 0; background: none; border: 0; }
+.clinical-followup .observed-heading h3 { margin: 0; font-size: 1.25rem; }
+.clinical-followup .observed-heading p,.clinical-followup .followup-observations .sample-note-clinical { font-size: .875rem; }
+.followup-measurements { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border-block: 1px solid var(--border); padding: 12px 0; margin: 12px 0 14px; }
+.followup-measurements div + div { border-inline-start: 1px solid var(--border); padding-inline-start: 16px; }
+.followup-measurements dt,.sample-schedule dt { color: var(--muted-foreground); font-size: .8125rem; }
+.followup-measurements dd { margin: 4px 0 0; font-size: 1.65rem; line-height: 1.25; font-weight: 650; }
+.followup-measurements small,.clinical-followup .followup-observations h4 small { font-size: .8125rem; font-weight: 500; color: var(--muted-foreground); }
+.clinical-followup .followup-observations h4 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 1rem; margin: 0 0 8px; }
+.sample-schedule { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); margin: 0; gap: 1px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--border); }
+.sample-schedule div { padding: 8px; background: var(--muted); min-width: 0; }
+.sample-schedule dd { margin: 2px 0 0; color: var(--foreground); font-weight: 650; font-size: 1.075rem; }
+.sample-schedule .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sample-schedule dd[data-available=false] { color: var(--muted-foreground); }
+.clinical-followup .workspace-disclosure { margin: 0; }
+.clinical-followup .workspace-disclosure > p { font-size: .9375rem; }
+.clinical-followup .followup-observations { margin-bottom: 14px; }
+.clinical-followup .journal-empty { padding: 16px 20px; }
+.clinical-followup .journal-empty strong { font-size: 1.05rem; }
+.clinical-followup .journal-empty p { color: var(--muted-foreground); font-size: .9375rem; }
+.clinical-followup .workspace-review { margin: 0; padding: 20px 0; }
+.clinical-followup .workflow-action-status:empty { display: none; }
+@media (max-width: 740px) {
+  .motion-dashboard #score-step,.motion-dashboard #workflow-section { scroll-margin-top: 140px; }
+  .meal-score-sheet { grid-template-columns: minmax(0,1fr); }
+  .meal-score-result,.meal-factors { padding: 16px; }
+  .meal-factors { border-inline-start: 0; border-top: 1px solid var(--border); }
+  .motion-dashboard .clinical-score .meal-score-action { padding: 10px 16px; border-radius: 0; }
+  .clinical-followup .journal-layout { padding: 14px 16px 0; }
+  .sample-schedule { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .sample-schedule div { padding: 6px; }
+  .motion-dashboard .meal-review-heading h2 { font-size: 1.45rem; }
+}

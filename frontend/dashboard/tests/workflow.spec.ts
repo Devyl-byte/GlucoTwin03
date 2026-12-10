@@ -26,11 +26,16 @@ test('save, partial/gapped/complete follow-up, review, historical version and bo
   await openDisclosure(page,'.demo-controls');
   await workflow.getByRole('button', { name: 'Replay first 45 minutes' }).click();
   await expect(workflow.locator('.outcome-summary')).toContainText('3 of 8');
+  const schedule = workflow.locator('.sample-schedule');
+  await expect(schedule.locator('dt')).toHaveCount(8);
+  await expect(schedule.locator('dd[data-available=true]')).toHaveCount(3);
+  await expect(schedule.locator('dd[data-available=false]')).toHaveCount(5);
   await expect(workflow.locator('.outcome-summary')).toContainText('Partial follow-up');
   await openDisclosure(page,'.outcome-details');
   await expect(workflow.locator('.outcome-details')).toContainText('Reached 180: Unknown');
   await workflow.getByRole('button', { name: 'Replay with a missing sample' }).click();
   await expect(workflow.locator('.outcome-summary')).toContainText('7 of 8');
+  await expect(schedule.locator('dd[data-available=false]')).toHaveCount(1);
   await expect(workflow.locator('.outcome-summary')).toContainText('Incomplete follow-up');
   await workflow.getByRole('button', { name: 'Complete follow-up replay' }).click();
   await expect(workflow.locator('.outcome-summary')).toContainText('8 of 8');

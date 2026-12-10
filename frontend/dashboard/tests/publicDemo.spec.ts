@@ -12,7 +12,7 @@ test('workspace and saved attempts use the website origin', async ({ page, baseU
   await score.click();
   await expect(page.locator('.record-id')).toContainText('Result', { timeout: 15000 });
   await expect(page.locator('.score-reading')).toHaveText('—');
-  await expect(page.locator('#score-step')).toContainText('ORIGINAL RECORDED MEAL SCORE');
+  await expect(page.locator('#score-step')).toContainText('Recorded meal score');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('.record-id')).toContainText('Result', { timeout: 15000 });
   expect([...apiOrigins]).toEqual([new URL(baseURL!).origin]);

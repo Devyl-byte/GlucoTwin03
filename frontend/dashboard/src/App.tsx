@@ -7,6 +7,8 @@ import type { DashboardData, Prediction, Readiness } from "./types";
 import PhaseOneFlow from "./workflow/PhaseOneFlow";
 import MotionDashboard from "./motion/MotionDashboard";
 import CaseSummary from './site/CaseSummary';
+import MealScore from './workflow/MealScore';
+import './workflow/mealReview.css';
 import LandingExperience from './landing/LandingExperience';
 import './site/integrated.css';
 import ThemeToggle from './site/ThemeToggle';
@@ -172,7 +174,6 @@ function App() {
   }
 
   const prediction = data?.prediction;
-  const score = prediction?.status === "available" && prediction.model_score !== null ? prediction.model_score : null;
 
   return (
     <MotionDashboard>
@@ -236,41 +237,8 @@ function App() {
         </div>
       </details>
 
-      <div className="workspace-analysis-grid">
-      <section id="score-step" className="score-step"><div className="step-heading"><p className="section-label">03 / Score &amp; factors</p><h2>Score and factors</h2></div>
-      <div className="workspace-score-grid"><div className="workspace-score-decision"><section className="summary-grid score-summary-grid" aria-label="Current patient and prediction summary">
-        <article className="summary-card score-card">
-          <div className="score-card-head"><p className="card-label">ORIGINAL RECORDED MEAL SCORE</p><span className={`status-pill status-${prediction.status}`}>{statusLabel(prediction.status)}</span></div>
-          <div className="score-reading">{score === null ? "—" : score.toFixed(3)}</div>
-          {score !== null && <div className="score-signal" aria-label={`Uncalibrated model score ${score.toFixed(3)} on a zero-to-one scale; research threshold 0.50`}><div className="score-track"><span style={{ transform: `scaleX(${Math.max(0, Math.min(1, score))})` }} /></div><small>0.50 threshold</small></div>}
-          <p className="workspace-event-target">Event: ≥180 mg/dL or a rise ≥40 mg/dL from meal-time baseline.</p><p className="card-foot">Uncalibrated score · next {prediction.horizon_minutes || 120} minutes</p><p className="score-uncertainty">Uncertainty interval: not estimated. <a href="#evidence">Review model evidence</a></p>
-          {data.journal?.inputChanged && <p className="score-saved-note">Saved result: current inputs differ. Resolve history issues and request a new score.</p>}
-        </article>
-
-      </section>
-
-      <section className="score-action-panel" aria-label="Score and save this meal"><div>
-          <p className="workspace-readiness" role="status">{connectionError ? 'API disconnected · changes paused' : readiness ? `${readiness.receivedExpectedSamples}/${readiness.expectedSamples} input samples · ${readiness.historyReady ? 'History ready' : 'History needs attention'} · ${readiness.model.status === 'ready' ? 'Model ready' : 'Model unavailable'}` : 'Checking history and model readiness…'}</p>
-          <button className="button button-primary score-button" onClick={() => void scoreCurrentMeal()} disabled={refreshing || !enoughHistory} aria-describedby="score-help">{refreshing && <span className="scoring-indicator" aria-hidden="true" />}{refreshing ? "Scoring…" : score !== null ? "Score & save new attempt" : "Score & save meal"}</button>
-          <p id="score-help" className="button-help">{!readiness ? 'Waiting for the backend readiness check.' : !enoughHistory ? 'Requires all nine correctly timed readings and a connected API. See History readiness above for details.' : <>Saves the score for the recorded meal. <a href="#meal-context">Try a different meal</a> in the experiment below.</>}</p>
-          {notice && <p className="sr-live" role="status" aria-live="polite">{notice}</p>}
-          {actionError && <p className="action-error" role="alert">{actionError}</p>}
-      </div></section></div>
-      <section className="content-grid">
-        <article id="prediction-section" className="panel prediction-panel">
-          <div className="panel-heading"><div><p className="eyebrow">MODEL OUTPUT</p><h2>Leading factors</h2></div></div><details className="workspace-model-details"><summary>Model details</summary><span className="model-version">{modelStatusText(prediction)}</span></details>
-          {score !== null ? <>
-            <p className="explanation-note">Model associations ordered by contribution; these are not causal effects.</p>
-            {prediction.top_factors?.length ? <ul className="factor-list">{prediction.top_factors.map((factor, index) => <li key={`${factor.feature}-${index}`}><span className={`factor-direction ${factor.direction}`} aria-hidden="true">{factor.direction === "up" ? "+" : "−"}</span><span className="factor-name" title={humanize(factor.feature)}>{humanize(factor.feature)}</span><span className="factor-effect">{factor.direction === "up" ? "Raises" : "Lowers"} score</span><div className="factor-bar" aria-hidden="true"><span className={factor.direction} style={{width:`${Math.min(100,Math.abs(factor.contribution)/Math.max(...prediction.top_factors.map(item=>Math.abs(item.contribution)),.0001)*100)}%`}} /></div></li>)}</ul> : <div className="empty-inline">No factor contributions were returned.</div>}
-            <div className="threshold-note">{prediction.predicted_event ? "Above" : "Below"} the model’s 0.50 research threshold. This is not a treatment recommendation.</div>
-          </> : <div className={`prediction-state state-${prediction.status}`} aria-live="polite">
-            <strong>{prediction.status === "unavailable" ? "Score unavailable" : prediction.status === "insufficient_data" ? "More history needed" : "No score requested"}</strong>
-            <p>{prediction.status === "unavailable" ? "The model service did not return a score. No estimate has been substituted." : prediction.status === "insufficient_data" ? "The model needs the full two-hour CGM history before it can score this meal." : "Request a model score after the synthetic CGM replay has arrived."}</p>
-          </div>}
-        </article>
-      </section></div>
-
-      </section></div>
+      <MealScore data={data} readiness={readiness} connected={!connectionError} busy={refreshing}
+        notice={notice} error={actionError} onScore={() => void scoreCurrentMeal()} />
       <div id="workflow-section"><ResearchWorkflow key={data.patient.patientId} api={`${API}/api`} patientId={data.patient.patientId} refreshKey={data.journal?.predictionId || ''} newAttemptRevision={newAttemptRevision} onSaved={load} connected={!connectionError} currentData={data} /></div>
       <section className="workspace-experiments" aria-label="Optional research experiments">
         <MealSimulator key={`meal-form-${patientId}-${data.currentMeal.baselineAt}`} data={data} api={`${API}/api`} ready={enoughHistory} active={site.destination==='workspace'} />
@@ -292,23 +260,6 @@ function App() {
 
 function Metric({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
   return <div className={`metric${wide ? " metric-wide" : ""}`}><span>{label}</span><strong>{value}</strong></div>;
-}
-function statusLabel(status: string) {
-  if (status === "available") return "Available";
-  if (status === "unavailable") return "Unavailable";
-  if (status === "insufficient_data") return "Needs history";
-  return "Pending";
-}
-function modelStatusText(prediction: Prediction) {
-  if (prediction.model_version) return prediction.model_version;
-  if (prediction.status === "unavailable") return "ML service unavailable";
-  if (prediction.status === "insufficient_data") return "Incomplete CGM history";
-  return "No score requested";
-}
-function humanize(name: string) {
-  const labels: Record<string,string> = { glucose_change_prev_15_min_mg_dl: 'Glucose change over 15 minutes', glucose_change_prev_30_min_mg_dl: 'Glucose change over 30 minutes', glucose_change_prev_120_min_mg_dl: 'Glucose change over two hours', minutes_since_previous_meal: 'Time since the previous meal', has_recorded_non_insulin_medication_at_meal: 'Recorded non-insulin medication at the meal' };
-  if (labels[name]) return labels[name];
-  return name.replace(/^missingindicator_/, "Missing: ").replaceAll("_", " ").replace(/\bmg dl\b/g, "mg/dL").replace(/\bcsii\b/gi, "CSII").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 function capitalize(text: string) { return text.charAt(0).toUpperCase() + text.slice(1); }
 
