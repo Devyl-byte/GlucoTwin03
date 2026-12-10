@@ -16,7 +16,7 @@ test('custom meal fields reach the API and saved simulations survive reload with
   await meal.getByRole('button',{name:'Simulate this meal'}).click();
   await expect(meal.getByTestId('meal-simulation-score')).toHaveText('—');
   await expect(meal.locator('.meal-result')).toContainText('No estimate was substituted');
-  expect(bodies).toEqual([{description:'2 rotis with dal and a cup of curd',categories:['bread','dairy'],portionGrams:250,minutesSincePreviousMeal:180}]);
+  expect(bodies).toEqual([{description:'2 rotis with dal and a cup of curd',categories:['bread','dairy'],portionGrams:250,minutesSincePreviousMeal:180,baselineAt:'2026-10-30T12:00:00.000Z'}]);
   await page.reload();await meal.locator('.meal-simulation-history > summary').click();
   await meal.locator('.meal-simulation-history li button').filter({hasText:'2 rotis with dal'}).first().click();
   await expect(meal.getByLabel('Meal description',{exact:true})).toHaveValue('2 rotis with dal and a cup of curd');

@@ -27,6 +27,11 @@ test('patient cockpit, closed tools and one timeline shared with the optional tw
   await expect(ws.getByRole('slider',{name:/Selected sample/})).toHaveCount(1);
   await ws.getByRole('slider',{name:/Selected sample/}).fill('0');
   await expect(ws.getByTestId('anatomy-stage')).toHaveAttribute('data-glucose','112');
+  await ws.locator('#patient-twin > summary').click();
+  await expect(ws.getByTestId('anatomy-stage')).toHaveCount(0);
+  await ws.getByRole('navigation',{name:'Dashboard sections'}).getByRole('link',{name:'Review',exact:true}).click();
+  await expect(page).toHaveURL(/#review-section$/);await expect(ws.locator('#review-section')).toBeVisible();
+  await page.setViewportSize({width:400,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.evaluate(()=>scrollTo(0,0));
   await page.screenshot({path:test.info().outputPath('workspace_simple_mobile.png'),fullPage:true});
   await page.reload();await expect(page.getByLabel('Local demo review note')).toBeVisible();
@@ -41,7 +46,6 @@ test('collapsed demo and history preserve scoring, follow-up, review and version
   const before=await (await request.get('http://127.0.0.1:18083/api/patients/DEMO-001/journal')).json();
   expect(before).toHaveLength(1);
   await page.getByRole('button',{name:/Score & save/}).click();
-  await page.getByRole('navigation',{name:'Patient workflow'}).getByRole('link',{name:/Follow-up/}).click();
   await expect(page.locator('.outcome-summary')).toBeVisible();
   const after=await (await request.get('http://127.0.0.1:18083/api/patients/DEMO-001/journal')).json();
   expect(after.length).toBe(before.length+1);
